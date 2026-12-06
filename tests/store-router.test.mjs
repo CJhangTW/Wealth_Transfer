@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createStore } from '../site/js/core/store.js';
+import { createStore, getSafeStorage } from '../site/js/core/store.js';
 import { parseStageHash } from '../site/js/core/router.js';
 import { resolveCitationPayload } from '../site/js/ui/citation-drawer.js';
+import { canPatchSandboxInPlace } from '../site/js/features/advisor-sandbox.js';
 
 const LEGAL_SOURCES = JSON.parse(
   fs.readFileSync(path.join(process.cwd(), 'site', 'data', 'legal-sources.json'), 'utf8')
@@ -52,4 +53,24 @@ test('resolveCitationPayload returns verified source and handles unknown sourceI
 
   const missing = resolveCitationPayload('tw-unknown-999', LEGAL_SOURCES);
   assert.equal(missing.found, false);
+});
+
+test('Review Fix #3: getSafeStorage survives throwing window.localStorage getter', () => {
+  const fakeWindow = {};
+  Object.defineProperty(fakeWindow, 'localStorage', {
+    get() {
+      throw new Error('SecurityError: access to localStorage denied');
+    }
+  });
+  assert.equal(getSafeStorage(fakeWindow), null);
+});
+
+test('Review Fix #1: canPatchSandboxInPlace detects mounted sandbox for same case to preserve slider DOM', () => {
+  const mountedSame = { dataset: { sandboxCase: 'case-a-taipei-retiree' }, querySelector: () => ({}) };
+  const mountedOther = { dataset: { sandboxCase: 'case-b-sme-owner' }, querySelector: () => ({}) };
+  const unmounted = { dataset: {}, querySelector: () => null };
+
+  assert.equal(canPatchSandboxInPlace(mountedSame, 'case-a-taipei-retiree'), true);
+  assert.equal(canPatchSandboxInPlace(mountedOther, 'case-a-taipei-retiree'), false);
+  assert.equal(canPatchSandboxInPlace(unmounted, 'case-a-taipei-retiree'), false);
 });

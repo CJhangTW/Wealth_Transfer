@@ -1,5 +1,5 @@
 import { loadAppData } from './core/content-loader.js';
-import { createStore } from './core/store.js';
+import { createStore, getSafeStorage } from './core/store.js';
 import { bindHashRouter } from './core/router.js';
 import { createCitationDrawer } from './ui/citation-drawer.js';
 import { renderMarketBand } from './features/market-band.js';
@@ -12,7 +12,7 @@ async function bootstrap() {
   try {
     const data = await loadAppData('./data');
     const store = createStore({
-      storage: window.localStorage,
+      storage: getSafeStorage(window),
       caseIds: data.caseOrder,
       defaultCaseId: data.caseOrder[0],
       defaultStage: 'collect'
@@ -80,8 +80,10 @@ async function bootstrap() {
       renderToolbar();
 
       if (state.stage === 'collect') {
+        delete workspaceBody.dataset.sandboxCase;
         renderCollectStage(workspaceBody, { activeCase, missingDocs, store, drawer });
       } else if (state.stage === 'audit') {
+        delete workspaceBody.dataset.sandboxCase;
         renderAgentAuditStage(workspaceBody, {
           activeCase,
           missingDocs,

@@ -1,5 +1,13 @@
 const STORAGE_KEY = 'wealth-transfer-demo-state-v1';
 
+export function getSafeStorage(win) {
+  try {
+    return win ? win.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
 function defaultSandbox() {
   return {
     enableSpouseClaim: false,

@@ -71,23 +71,28 @@ export function validateCaseBundle(bundle, legalSources) {
     }
   }
 
+  const OFFICIAL_URL_REGEX = /^https:\/\/(law\.moj\.gov\.tw|www\.mof\.gov\.tw|www\.dot\.gov\.tw)\//;
   const sourceMap = (legalSources && legalSources.sources) || {};
-  const checkSources = (list, label) => {
+  const checkSources = (list, label, requireNonEmpty = false) => {
+    if (requireNonEmpty && (!Array.isArray(list) || list.length === 0)) {
+      errors.push(`${label} must bind at least one valid legal sourceId`);
+      return;
+    }
     for (const sid of list || []) {
       const entry = sourceMap[sid];
       if (!entry) {
         errors.push(`${label} references unknown legal sourceId: ${sid}`);
-      } else if (!/^https:\/\//.test(entry.officialUrl || '')) {
-        errors.push(`legal source ${sid} missing https officialUrl`);
+      } else if (!OFFICIAL_URL_REGEX.test(entry.officialUrl || '')) {
+        errors.push(`legal source ${sid} must use official ROC government URL (got: ${entry.officialUrl || 'empty'})`);
       }
     }
   };
 
   for (const flag of bundle.redFlags || []) {
-    checkSources(flag.sources, `redFlag "${flag.title}"`);
+    checkSources(flag.sources, `redFlag "${flag.title}"`, true);
   }
   for (const hitl of bundle.advisorHitl || []) {
-    checkSources(hitl.sources, `advisorHitl "${hitl.topic}"`);
+    checkSources(hitl.sources, `advisorHitl "${hitl.topic}"`, false);
   }
 
   return { ok: errors.length === 0, errors };

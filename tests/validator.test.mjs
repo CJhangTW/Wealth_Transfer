@@ -112,3 +112,27 @@ test('validateCaseBundle accepts clean valid masked bundle', () => {
   assert.equal(result.ok, true);
   assert.deepEqual(result.errors, []);
 });
+
+test('Review Fix #2: rejects unofficial https URL and empty redFlag sources', () => {
+  const unofficialSources = {
+    version: 'test',
+    sources: {
+      'tw-unofficial': {
+        id: 'tw-unofficial',
+        officialUrl: 'https://example.com/fake-law'
+      }
+    }
+  };
+  const b1 = makeValidBundle();
+  b1.redFlags[0].sources = ['tw-unofficial'];
+  b1.advisorHitl[0].sources = [];
+  const r1 = validateCaseBundle(b1, unofficialSources);
+  assert.equal(r1.ok, false);
+  assert.ok(r1.errors.some(e => e.includes('official')));
+
+  const b2 = makeValidBundle();
+  b2.redFlags[0].sources = [];
+  const r2 = validateCaseBundle(b2, LEGAL_SOURCES);
+  assert.equal(r2.ok, false);
+  assert.ok(r2.errors.some(e => e.includes('at least one')));
+});
