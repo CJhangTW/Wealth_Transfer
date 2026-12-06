@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { calcTaiwanEstateTax } from '../site/js/domain/tax-rules-2026.js';
+import { calculateEstateScenario } from '../site/js/domain/tax-engine.js';
+import { evaluateReservedShares } from '../site/js/domain/reserved-share.js';
+import { buildDispatchChecklist } from '../site/js/domain/dispatch-plan.js';
+
+const ROOT = process.cwd();
+const CASE_A = JSON.parse(fs.readFileSync(path.join(ROOT, 'site', 'data', 'case-a-taipei-retiree.json'), 'utf8'));
+const CASE_B = JSON.parse(fs.readFileSync(path.join(ROOT, 'site', 'data', 'case-b-sme-owner.json'), 'utf8'));
+
+test('2026 Taiwan estate tax progressive brackets (10% / 15% / 20%)', () => {
+  assert.equal(calcTaiwanEstateTax(0).taxWan, 0);
+  assert.equal(calcTaiwanEstateTax(2064).taxWan, 206.4);
+  assert.equal(calcTaiwanEstateTax(5621).taxWan, 562.1);
+  assert.equal(calcTaiwanEstateTax(5621).rateLabel, '10%');
+  assert.equal(calcTaiwanEstateTax(5764).taxWan, 583.55);
+  assert.equal(calcTaiwanEstateTax(5764).rateLabel, '15%');
+  assert.equal(calcTaiwanEstateTax(12000).taxWan, 1556.85);
+  assert.equal(calcTaiwanEstateTax(12000).rateLabel, '20%');
+});
+
+test('Case A baseline: 4200 taxable gross, 206.4 tax, 6.4 cash liquidity gap', () => {
+  const { complete } = calculateEstateScenario(CASE_A, {}, []);
+  assert.equal(complete.taxableGrossWan, 4200);
+  assert.equal(complete.totalDeductionsWan, 2136);
+  assert.equal(complete.netTaxableWan, 2064);
+  assert.equal(complete.taxWan, 206.4);
+  assert.equal(complete.availableCashWan, 200);
+  assert.equal(complete.liquidityGapWan, 6.4);
+});
+
+test('Case A with spouse claim (§1030-1) drops tax to 41.4 萬', () => {
+  const { complete } = calculateEstateScenario(CASE_A, { enableSpouseClaim: true }, []);
+  assert.equal(complete.spouseClaimWan, 1650);
+  assert.equal(complete.netTaxableWan, 414);
+  assert.equal(complete.taxWan, 41.4);
+});
+
+test('Case A policy restructure + spouse claim drops tax to 6.4 萬 and clears cash gap', () => {
+  const { complete } = calculateEstateScenario(
+    CASE_A,
+    { restructurePolicy: true, enableSpouseClaim: true },
+    []
+  );
+  assert.equal(complete.taxableGrossWan, 3500);
+  assert.equal(complete.availableCashWan, 900);
+  assert.equal(complete.spouseClaimWan, 1300);
+  assert.equal(complete.netTaxableWan, 64);
+  assert.equal(complete.taxWan, 6.4);
+  assert.equal(complete.liquidityGapWan, 0);
+});
+
+test('Review Focus #3: Case A 10-year gifting caps at 1300 liquid stock and never produces negative cash/net/§1030-1', () => {
+  const { complete } = calculateEstateScenario(
+    CASE_A,
+    { annualGiftYears: 10, enableSpouseClaim: true, restructurePolicy: true },
+    []
+  );
+  assert.equal(complete.actualGiftWan, 1300);
+  assert.equal(complete.availableCashWan, 900);
+  assert.ok(complete.spouseClaimWan >= 0);
+  assert.ok(complete.netTaxableWan >= 0);
+  assert.ok(complete.taxWan >= 0);
+  assert.equal(Number.isNaN(complete.taxWan), false);
+});
+
+test('Case B baseline (526.4 萬) and spouse claim (206.4 萬)', () => {
+  const base = calculateEstateScenario(CASE_B, {}, []).complete;
+  assert.equal(base.taxableGrossWan, 7900);
+  assert.equal(base.debtDeductionWan, 500);
+  assert.equal(base.totalDeductionsWan, 2636);
+  assert.equal(base.netTaxableWan, 5264);
+  assert.equal(base.rateLabel, '10%');
+  assert.equal(base.taxWan, 526.4);
+
+  const claimed = calculateEstateScenario(CASE_B, { enableSpouseClaim: true }, []).complete;
+  assert.equal(claimed.spouseClaimWan, 3200);
+  assert.equal(claimed.netTaxableWan, 2064);
+  assert.equal(claimed.taxWan, 206.4);
+});
+
+test('Review Focus #4: missing-doc toggles compute exact deltas and survive combined strategies', () => {
+  const missA = calculateEstateScenario(CASE_A, {}, ['doc-a07']);
+  assert.equal(missA.missingDocDelta.hasMissingDocs, true);
+  assert.equal(missA.missingDocDelta.taxDiffWan, -30);
+
+  const missB = calculateEstateScenario(CASE_B, {}, ['doc-b06']);
+  assert.equal(missB.reported.netTaxableWan, 5764);
+  assert.equal(missB.reported.rateLabel, '15%');
+  assert.equal(missB.reported.taxWan, 583.55);
+  assert.equal(missB.missingDocDelta.taxDiffWan, 57.15);
+
+  const missBCombo = calculateEstateScenario(
+    CASE_B,
+    { enableSpouseClaim: true, annualGiftYears: 3 },
+    ['doc-b06']
+  );
+  assert.equal(Number.isNaN(missBCombo.reported.taxWan), false);
+  assert.equal(Number.isNaN(missBCombo.missingDocDelta.taxDiffWan), false);
+  assert.ok(missBCombo.missingDocDelta.taxDiffWan > 0);
+});
+
+test('Reserved shares (Civil Code §1223) catch initial violations and pass under advisor plan', () => {
+  const resA0 = evaluateReservedShares(CASE_A, { enableAdvisorAllocation: false });
+  assert.equal(resA0.marketNetWan, 6800);
+  assert.equal(resA0.violated, true);
+  assert.equal(resA0.heirs.find(h => h.id === 'daughter').violated, true);
+
+  const resA1 = evaluateReservedShares(CASE_A, { enableAdvisorAllocation: true });
+  assert.equal(resA1.violated, false);
+
+  const resB0 = evaluateReservedShares(CASE_B, { enableAdvisorAllocation: false });
+  assert.equal(resB0.marketNetWan, 9300);
+  assert.equal(resB0.floorWan, 1550);
+  assert.equal(resB0.violated, true);
+
+  const resB1 = evaluateReservedShares(CASE_B, { enableAdvisorAllocation: true });
+  assert.equal(resB1.violated, false);
+});
+
+test('Dispatch checklist dynamically reflects selected strategies', () => {
+  const listB = buildDispatchChecklist(CASE_B, {
+    enableSpouseClaim: true,
+    enableClosedCompany: true,
+    enableAdvisorAllocation: true
+  });
+  assert.ok(listB.some(i => i.party === 'lawyer'));
+  assert.ok(listB.some(i => i.party === 'cpa'));
+  assert.ok(listB.some(i => i.party === 'corporate_legal'));
+  assert.ok(listB.some(i => i.party === 'bank_scrivener'));
+});
