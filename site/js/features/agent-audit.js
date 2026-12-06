@@ -1,12 +1,16 @@
-import { ICONS, fmtWan } from '../ui/icons.js';
+import { ICONS, fmtWan, escapeHtml } from '../ui/icons.js';
+import { redactPiiText } from '../domain/pii-gateway.js';
+
+const DEFAULT_GATEWAY_SAMPLE =
+  '戶長林大明，身分證 A123456789，手機 0912-345-678，台銀帳戶 004-1234-5678-901。去年 64 歲一次躉繳壽險 700 萬，前年匯給長子頭期款 300 萬，名下另有房貸 500 萬。';
 
 export function renderAgentAuditStage(container, { activeCase, missingDocs, agentStep, legalSources, store, drawer }) {
   const sourceMap = (legalSources && legalSources.sources) || {};
   const steps = [
-    { t: '1. 文件抽取與個資遮罩', s: '敏感資料於本機脫敏留痕' },
-    { t: '2. 市價與稅法估價對照', s: '區分實價、公告現值與淨值' },
-    { t: '3. 法稅紅旗與原始法條', s: '每條結論直連官方條文' },
-    { t: '4. 資深顧問人工覆核點', s: '界定 AI 與專家判斷界線' }
+    { t: '1. 本機預脫敏與 PII 閘道', s: '先程式遮罩敏感個資，再送 AI 整理' },
+    { t: '2. 市價與稅法估價對照', s: '區分實價、公告現值與公司淨值' },
+    { t: '3. 法稅紅旗與原始法條', s: '每條結論直連全國法規資料庫' },
+    { t: '4. 資深顧問人工覆核點', s: '界定 AI 與執業專家判斷界線' }
   ];
 
   const renderLawChips = ids =>
@@ -14,26 +18,42 @@ export function renderAgentAuditStage(container, { activeCase, missingDocs, agen
       .map(sid => {
         const src = sourceMap[sid];
         if (!src) return '';
-        return `<button class="law-link" data-law="${sid}">${ICONS.book}${src.statute} ${src.article}</button>`;
+        return `<button class="law-link" data-law="${sid}">${ICONS.book}${escapeHtml(src.statute)} ${escapeHtml(src.article)}</button>`;
       })
       .join('');
 
   let body = '';
   if (agentStep === 0) {
     body = `
-      <h3 style="margin-top:0;font-size:20px;color:var(--navy-deep);">本機 AI Agent 個資脫敏處理紀錄</h3>
-      <p style="color:var(--ink-muted);margin-top:0;">由 Codex / Claude Code 本地代理依 <code>agents/prompts/01-extract.md</code> 於受控環境抽取欄位並執行 PII 遮罩，確保客戶原件不上傳公有雲。</p>
-      <div class="table-wrap"><table>
+      <h3 style="margin-top:0;font-size:20px;color:var(--navy-deep);">兩段式資安防線：本機確定性預脫敏 → AI 語意整理</h3>
+      <div class="callout callout-navy" style="margin-bottom:16px;">
+        ${ICONS.shield}
+        <div>
+          <strong>安全架構說明：</strong>Demo 期由本機純程式腳本（<code>agents/scripts/redact-raw.mjs</code>）先行遮罩身分證、手機與完整銀行帳號，再將脫敏文本交由 Coding Agent 整理；正式商轉則改採金融業合規之 <strong>AWS Bedrock 零資料留存私有通道（VPC）＋ PII 遮罩閘道</strong>，前端靜態網站永遠僅呈現去識別化報告。
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom:22px;"><table>
         <thead><tr><th>來源文件</th><th>敏感欄位</th><th>原始格式類型</th><th>脫敏留存值</th><th>處理狀態</th></tr></thead>
         <tbody>
           ${activeCase.piiLogs
             .map(
               r =>
-                `<tr><td>${r.doc}</td><td>${r.field}</td><td>${r.rawPattern}</td><td class="num"><strong>${r.masked}</strong></td><td><span class="badge badge-ok">${ICONS.check}${r.action}</span></td></tr>`
+                `<tr><td>${escapeHtml(r.doc)}</td><td>${escapeHtml(r.field)}</td><td>${escapeHtml(r.rawPattern)}</td><td class="num"><strong>${escapeHtml(r.masked)}</strong></td><td><span class="badge badge-ok">${ICONS.check}${escapeHtml(r.action)}</span></td></tr>`
             )
             .join('')}
         </tbody>
       </table></div>
+
+      <div style="border:1px solid var(--border-strong);border-top:3px solid var(--gold);border-radius:6px;padding:18px 20px;background:var(--bg-mist);">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+          <strong style="font-size:16px;color:var(--navy-deep);">PII 預脫敏閘道・現場即時實測盒（純瀏覽器本機確定性引擎）</strong>
+          <button class="btn btn-outline btn-sm" id="fillPiiSampleBtn">帶入含個資範例文字</button>
+        </div>
+        <p style="margin:0 0 10px;font-size:13.5px;color:var(--ink-muted);">評審可現場輸入任意虛構身分證字號、手機或 12–16 碼銀行帳號，立即驗證本機確定性閘道在資料進入任何 AI 模型前如何自動攔截遮罩：</p>
+        <textarea id="piiTestInput" rows="3" aria-label="輸入待預脫敏測試文字" style="width:100%;padding:10px 12px;border:1px solid var(--border-strong);border-radius:4px;font-family:var(--font-sans);font-size:14px;line-height:1.6;">${escapeHtml(DEFAULT_GATEWAY_SAMPLE)}</textarea>
+        <div id="piiTestOutput" style="margin-top:12px;"></div>
+      </div>
     `;
   } else if (agentStep === 1) {
     body = `
@@ -46,13 +66,13 @@ export function renderAgentAuditStage(container, { activeCase, missingDocs, agen
           ${activeCase.assets
             .map(a => {
               const miss = missingDocs.includes(a.sourceDocId);
-              return `<tr style="${miss ? 'opacity:0.45;text-decoration:line-through;' : ''}"><td>${a.name}</td><td class="right num">${fmtWan(a.marketWan)}</td><td class="right num"><strong>${fmtWan(a.taxWan)}</strong></td><td>${miss ? `<span class="badge badge-danger">${ICONS.alert}缺件未計入</span>` : `<span class="badge badge-ok">${ICONS.check}已核對</span>`}</td></tr>`;
+              return `<tr style="${miss ? 'opacity:0.45;text-decoration:line-through;' : ''}"><td>${escapeHtml(a.name)}</td><td class="right num">${fmtWan(a.marketWan)}</td><td class="right num"><strong>${fmtWan(a.taxWan)}</strong></td><td>${miss ? `<span class="badge badge-danger">${ICONS.alert}缺件未計入</span>` : `<span class="badge badge-ok">${ICONS.check}已核對</span>`}</td></tr>`;
             })
             .join('')}
           ${activeCase.debts
             .map(d => {
               const miss = missingDocs.includes(d.sourceDocId);
-              return `<tr style="${miss ? 'opacity:0.45;text-decoration:line-through;' : ''}"><td>減：${d.name}</td><td class="right num">-${fmtWan(d.amountWan)}</td><td class="right num"><strong>-${fmtWan(d.amountWan)}</strong></td><td>${miss ? `<span class="badge badge-danger">${ICONS.alert}缺證明未扣</span>` : `<span class="badge badge-ok">${ICONS.check}可扣除</span>`}</td></tr>`;
+              return `<tr style="${miss ? 'opacity:0.45;text-decoration:line-through;' : ''}"><td>減：${escapeHtml(d.name)}</td><td class="right num">-${fmtWan(d.amountWan)}</td><td class="right num"><strong>-${fmtWan(d.amountWan)}</strong></td><td>${miss ? `<span class="badge badge-danger">${ICONS.alert}缺證明未扣</span>` : `<span class="badge badge-ok">${ICONS.check}可扣除</span>`}</td></tr>`;
             })
             .join('')}
         </tbody>
@@ -67,9 +87,9 @@ export function renderAgentAuditStage(container, { activeCase, missingDocs, agen
         <div style="padding:16px 18px;border:1px solid var(--border);border-left:4px solid ${f.level === 'danger' ? 'var(--danger)' : 'var(--gold)'};border-radius:6px;margin-bottom:12px;">
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px;">
             <span class="badge ${f.level === 'danger' ? 'badge-danger' : 'badge-gold'}">${f.level === 'danger' ? '高風險紅旗' : '法規留意'}</span>
-            <strong style="font-size:15.5px;color:var(--navy-deep);">${f.title}</strong>
+            <strong style="font-size:15.5px;color:var(--navy-deep);">${escapeHtml(f.title)}</strong>
           </div>
-          <p style="margin:0 0 8px;font-size:14px;color:var(--ink-muted);">${f.detail}</p>
+          <p style="margin:0 0 8px;font-size:14px;color:var(--ink-muted);">${escapeHtml(f.detail)}</p>
           <div>${renderLawChips(f.sources)}</div>
         </div>
       `
@@ -83,9 +103,9 @@ export function renderAgentAuditStage(container, { activeCase, missingDocs, agen
         .map(
           h => `
         <div style="padding:16px 18px;border:1px solid var(--border);border-radius:6px;background:var(--bg-mist);margin-bottom:12px;">
-          <strong style="font-size:15.5px;color:var(--navy-deep);display:block;margin-bottom:8px;">${h.topic}</strong>
-          <div style="font-size:14px;color:var(--ink-muted);margin-bottom:6px;"><strong>本地 AI 初判：</strong>${h.aiDraft}</div>
-          <div style="font-size:14px;color:var(--navy);margin-bottom:6px;"><strong>資深顧問覆核：</strong>${h.advisorFix}</div>
+          <strong style="font-size:15.5px;color:var(--navy-deep);display:block;margin-bottom:8px;">${escapeHtml(h.topic)}</strong>
+          <div style="font-size:14px;color:var(--ink-muted);margin-bottom:6px;"><strong>本地 AI 初判：</strong>${escapeHtml(h.aiDraft)}</div>
+          <div style="font-size:14px;color:var(--navy);margin-bottom:6px;"><strong>資深顧問覆核：</strong>${escapeHtml(h.advisorFix)}</div>
           <div>${renderLawChips(h.sources)}</div>
         </div>
       `
@@ -110,6 +130,43 @@ export function renderAgentAuditStage(container, { activeCase, missingDocs, agen
       <button class="btn btn-gold" id="toSandboxBtn">下一步：進入資深顧問互動沙盤 ${ICONS.arrowRight}</button>
     </div>
   `;
+
+  // Wire live PII Gateway tester on Tab 0
+  const inputEl = container.querySelector('#piiTestInput');
+  const outputEl = container.querySelector('#piiTestOutput');
+  const updatePiiPreview = () => {
+    if (!inputEl || !outputEl) return;
+    const res = redactPiiText(inputEl.value);
+    outputEl.innerHTML = `
+      <div style="background:#fff;border:1px solid var(--border);border-radius:4px;padding:12px 14px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:13.5px;color:var(--navy-deep);">預脫敏輸出（可安全交由 AI 語意整理之版本）</strong>
+          <span class="badge ${res.redactions.length > 0 ? 'badge-ok' : 'badge-navy'}">已攔截遮罩 ${res.redactions.length} 筆敏感個資</span>
+        </div>
+        <div class="num" style="font-size:14px;color:var(--ink);white-space:pre-wrap;">${escapeHtml(res.redactedText)}</div>
+      </div>
+      ${res.riskHints.length > 0 ? `
+        <div style="font-size:13px;color:var(--ink-muted);">
+          <strong style="color:var(--navy-deep);">預檢觸發法源路由：</strong>
+          ${res.riskHints.map(h => `<button class="law-link" data-law="${h.sourceId}">${ICONS.book}${escapeHtml(h.title)}</button>`).join('')}
+        </div>
+      ` : ''}
+    `;
+    outputEl.querySelectorAll('[data-law]').forEach(btn => {
+      btn.onclick = () => drawer.openLaw(btn.dataset.law);
+    });
+  };
+  if (inputEl) {
+    inputEl.oninput = updatePiiPreview;
+    updatePiiPreview();
+  }
+  const fillBtn = container.querySelector('#fillPiiSampleBtn');
+  if (fillBtn && inputEl) {
+    fillBtn.onclick = () => {
+      inputEl.value = DEFAULT_GATEWAY_SAMPLE;
+      updatePiiPreview();
+    };
+  }
 
   container.querySelectorAll('[data-agent-step]').forEach(btn => {
     btn.onclick = () => store.setAgentStep(Number(btn.dataset.agentStep));

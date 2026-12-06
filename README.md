@@ -22,9 +22,9 @@
 - `docs/` — 依比賽 5 大角色留存之市場調研、設計規格書與實作計畫（`docs/01`～`docs/05` 採第 11 組逐步確認增量定稿，詳見 [docs/README.md](docs/README.md)）。
 - `agents/` — 本機 AI 四階段提示詞 SOP（`prompts/`）、台灣 115 年官方原始法源單一真值庫（`knowledge/legal-sources.json`）、以及契約／PII 脫敏驗證與發布腳本（`scripts/validate-and-publish.mjs`）。
 - `cases/` — 每個個案獨立保存 `01-raw-docs` → `02-agent-extract` → `03-legal-audit` → `04-advisor-brief` 四階段證據。
-- `site/` — 純前端靜態網站（無後端、無建置打包、零執行期付費 API）：
-  - `site/index.html`：正式模組化版本（Legal Services 深藍＋霧金風格）。
-  - `site/prototype.html`：前期單檔流程原型（已留存供對照）。
+- `site/` — 純前端靜態網站（無後端、無建置打包、零執行期付費 API，Cloudflare Pages 發布目錄）：
+  - `site/index.html`：正式模組化入口（Legal Services 深藍＋霧金風格，含階段 1 調閱指引與階段 2 PII 預脫敏現場實測盒）。
+  - `site/verify.html`：獨立靜態瀏覽器驗算頁（隨 `site/` 一併部署於 Cloudflare Pages 亦可執行）。
 - `tests/` — Node 自動化驗算與契約測試（`*.test.mjs`），以及可直接在瀏覽器檢視的即時驗算測試頁（`tests/index.html`）。
 
 ---
@@ -34,6 +34,9 @@
 在專案根目錄執行：
 
 ```powershell
+# 0. 本機確定性預脫敏示範（資料進入 AI 語意整理前先由純程式遮罩 PII）
+node agents/scripts/redact-raw.mjs <原始文字檔> <脫敏輸出檔>
+
 # 1. 執行個案契約檢核、PII 個資阻擋掃描，並發布去識別化靜態資料至 site/data/
 node agents/scripts/validate-and-publish.mjs
 
@@ -60,5 +63,5 @@ python -m http.server 8000
 
 ## 資料安全與法律免責界線
 
-- 所有範例人物、身分證字號、帳號、統編、地號與保單號均為虛構去識別化資料；實務流程強制於顧問本機受控環境完成脫敏與法稅初篩，不將原始敏感文件上傳至公開雲端網頁。
+- 所有範例人物、身分證字號、帳號、統編、地號與保單號均為虛構去識別化資料；Demo 階段採「本機純程式預脫敏（`redact-raw.mjs`）→ AI 語意整理 → 確定性公式算稅」兩段式防線，正式商轉規劃採金融業合規之 **AWS Bedrock 零資料留存私有通道（VPC）＋ PII 遮罩閘道**，前端靜態網站永遠僅呈現脫敏後報告。
 - 本系統定位為「前期資產盤點、風險初篩與家族溝通輔助工具」，所有最終公證遺囑、閉鎖性公司章程修訂、信託契約與遺產贈與稅申報，均須委由具執照之執業律師、會計師與地政士依法辦理。

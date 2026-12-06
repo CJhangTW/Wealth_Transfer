@@ -12,6 +12,8 @@
       "name": "全戶戶籍謄本（含詳細記事）",
       "file": "doc-b01-household.txt",
       "toggleable": false,
+      "acquisitionGuide": "戶政事務所臨櫃或以自然人憑證線上申請（勾選「記事不省略」）",
+      "estimatedTime": "約 15 分鐘",
       "summary": "法定財產制，配偶與兩名成年子女（僅長子於家族公司任職準備接班）。"
     },
     {
@@ -20,6 +22,8 @@
       "name": "未上市公司股東名簿與最新資產負債表",
       "file": "doc-b02-company-equity.txt",
       "toggleable": false,
+      "acquisitionGuide": "向公司會計／記帳事務所調閱最新年度營所稅申報資產負債表與公司變更登記表",
+      "estimatedTime": "1 個工作日",
       "summary": "陳董持股 70%，依最新資產負債表每股淨值估定價值 4,200 萬。"
     },
     {
@@ -28,6 +32,8 @@
       "name": "自住透天與工業區廠房用地謄本",
       "file": "doc-b03-factory-property.txt",
       "toggleable": false,
+      "acquisitionGuide": "國稅局全國財產總歸戶清單＋全國地政電子謄本系統線上申領第二類謄本",
+      "estimatedTime": "線上 15 分鐘",
       "summary": "市價合計約 3,800 萬；土地公告現值＋房屋評定價格合計 1,900 萬。"
     },
     {
@@ -36,6 +42,8 @@
       "name": "上市櫃台股投資庫存餘額表",
       "file": "doc-b04-tw-stocks.txt",
       "toggleable": false,
+      "acquisitionGuide": "透過「集保 e 手掌握」App 一鍵匯出跨券商台股總庫存",
+      "estimatedTime": "手機 5 分鐘",
       "summary": "台灣上市權值股與金融股，評價日收盤市值 1,200 萬。"
     },
     {
@@ -44,6 +52,8 @@
       "name": "銀行活存與定存餘額證明",
       "file": "doc-b05-bank-cash.txt",
       "toggleable": false,
+      "acquisitionGuide": "網銀 App 匯出基準日活定存餘額明細（區分個人帳戶與公司帳戶）",
+      "estimatedTime": "手機 10 分鐘",
       "summary": "個人帳戶活定存合計 600 萬。"
     },
     {
@@ -52,6 +62,8 @@
       "name": "廠房土地銀行抵押借款餘額證明（500 萬）",
       "file": "doc-b06-mortgage-debt.txt",
       "toggleable": true,
+      "acquisitionGuide": "向原授信銀行網銀或企金窗口申請「貸款本金餘額證明書」（繼承申報須檢附正本）",
+      "estimatedTime": "1 個工作日",
       "missingImpact": "漏交此份貸款證明將無法扣除 500 萬未償債務，遺產淨額從 5,264 萬暴增至 5,764 萬、跨過 5,621 萬門檻跳入 15% 級距，平白多繳 57.15 萬元遺產稅。",
       "summary": "銀行未償貸款 500 萬，具確實證明可依遺贈稅法 §17 全額自遺產扣除。"
     },
@@ -61,6 +73,8 @@
       "name": "企業接班與財產分配初稿",
       "file": "doc-b07-succession-draft.txt",
       "toggleable": false,
+      "acquisitionGuide": "由顧問引導企業主填寫 20 分鐘接班與股權意願訪談表",
+      "estimatedTime": "訪談 20 分鐘",
       "summary": "原意將公司股權（4,200 萬）＋廠房（2,000 萬）全留接班長子，次女僅分 1,200 萬台股。"
     }
   ]

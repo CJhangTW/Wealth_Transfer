@@ -1,4 +1,4 @@
-import { ICONS } from '../ui/icons.js';
+import { ICONS, escapeHtml } from '../ui/icons.js';
 
 export function renderCollectStage(container, { activeCase, missingDocs, store, drawer }) {
   const missingList = activeCase.documents.filter(d => missingDocs.includes(d.id));
@@ -8,14 +8,14 @@ export function renderCollectStage(container, { activeCase, missingDocs, store, 
       <div class="callout callout-danger" role="alert">
         ${ICONS.alert}
         <div>
-          <strong>已啟用模擬缺件情境：</strong>目前取消了「${missingList.map(d => d.name).join('、')}」。${missingList.map(d => d.missingImpact).join(' ')}（此狀態已同步貫穿至階段 2 與階段 3。）
+          <strong>已啟用模擬缺件情境：</strong>目前取消了「${missingList.map(d => escapeHtml(d.name)).join('、')}」。${missingList.map(d => escapeHtml(d.missingImpact)).join(' ')}（此狀態已同步貫穿至階段 2 與階段 3。）
         </div>
       </div>
     ` : `
       <div class="callout callout-navy">
         ${ICONS.shield}
         <div>
-          <strong>${activeCase.shortLabel}（${activeCase.documents.length} / ${activeCase.documents.length} 份已備妥）：</strong>點擊任一卡片檢視去識別化模擬原件；關鍵紅旗文件可點「模擬忘記交」實測缺件誤差。
+          <strong>${escapeHtml(activeCase.shortLabel)}（${activeCase.documents.length} / ${activeCase.documents.length} 份已備妥）：</strong>每份皆附<strong>台灣在地線上調閱管道</strong>（集保 e 手掌握、保險存摺、地政電子謄本、國稅局歸戶清單），將傳統 2～3 週準備期壓縮至 1～2 天。
         </div>
       </div>
     `}
@@ -31,9 +31,17 @@ export function renderCollectStage(container, { activeCase, missingDocs, store, 
                 <span class="doc-icon-box">${ICONS.file}</span>
                 ${isMiss ? `<span class="badge badge-danger">${ICONS.alert}模擬缺件中</span>` : `<span class="badge badge-ok">${ICONS.check}已備妥</span>`}
               </div>
-              <div style="margin-top:12px;font-size:12px;font-weight:700;color:var(--gold-ink);">${doc.category}</div>
-              <h3>${doc.name}</h3>
-              <p>${doc.summary}</p>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;">
+                <span style="font-size:12px;font-weight:700;color:var(--gold-ink);">${escapeHtml(doc.category)}</span>
+                ${doc.estimatedTime ? `<span class="badge badge-navy">${escapeHtml(doc.estimatedTime)}</span>` : ''}
+              </div>
+              <h3>${escapeHtml(doc.name)}</h3>
+              <p>${escapeHtml(doc.summary)}</p>
+              ${doc.acquisitionGuide ? `
+                <div style="margin-top:10px;padding:8px 10px;background:var(--bg-mist);border-left:3px solid var(--gold);border-radius:4px;font-size:12.5px;color:var(--ink-muted);">
+                  <strong style="color:var(--navy-deep);">調閱管道：</strong>${escapeHtml(doc.acquisitionGuide)}
+                </div>
+              ` : ''}
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--border);">
               <button class="btn btn-outline btn-sm" data-preview="${doc.id}">檢視模擬原件</button>
@@ -50,7 +58,7 @@ export function renderCollectStage(container, { activeCase, missingDocs, store, 
     </div>
 
     <div style="text-align:right;margin-top:24px;">
-      <button class="btn btn-gold" id="toAuditBtn">下一步：檢視本機 AI 法稅稽核 ${ICONS.arrowRight}</button>
+      <button class="btn btn-gold" id="toAuditBtn">下一步：檢視預脫敏閘道與 AI 法稅稽核 ${ICONS.arrowRight}</button>
     </div>
   `;
 

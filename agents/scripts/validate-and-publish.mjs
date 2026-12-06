@@ -1,20 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { detectUnmaskedPii } from '../../site/js/domain/pii-gateway.js';
 
-const PII_PATTERNS = [
-  { type: 'taiwan_national_id', regex: /\b[A-Z][12]\d{8}\b/g },
-  { type: 'taiwan_mobile', regex: /\b09\d{2}-?\d{3}-?\d{3}\b/g },
-  { type: 'unmasked_account_number', regex: /\b\d{12,16}\b/g },
-  {
-    type: 'unmasked_dashed_account_number',
-    regex: /\b\d{3,4}(?:-\d{2,4}){2,4}\b/g,
-    predicate: m => {
-      const digits = m.replace(/-/g, '');
-      return digits.length >= 12 && digits.length <= 16;
-    }
-  }
-];
+export { detectUnmaskedPii };
 
 const REQUIRED_FIELDS = [
   'id',
@@ -35,20 +24,6 @@ const REQUIRED_FIELDS = [
   'heirs',
   'disclaimer'
 ];
-
-export function detectUnmaskedPii(text) {
-  if (typeof text !== 'string' || !text) return [];
-  const findings = [];
-  for (const { type, regex, predicate } of PII_PATTERNS) {
-    regex.lastIndex = 0;
-    let m;
-    while ((m = regex.exec(text)) !== null) {
-      if (predicate && !predicate(m[0])) continue;
-      findings.push({ type, match: m[0] });
-    }
-  }
-  return findings;
-}
 
 export function validateCaseBundle(bundle, legalSources) {
   const errors = [];
@@ -127,6 +102,8 @@ export function buildCaseBundleFromDir(caseDir) {
       name: doc.name,
       toggleable: Boolean(doc.toggleable),
       missingImpact: doc.missingImpact || '',
+      acquisitionGuide: doc.acquisitionGuide || '',
+      estimatedTime: doc.estimatedTime || '',
       summary: doc.summary,
       preview
     };

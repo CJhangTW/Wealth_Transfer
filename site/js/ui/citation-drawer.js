@@ -82,6 +82,7 @@ export function createCitationDrawer(overlayEl, contentEl, legalSources) {
           <button class="btn btn-outline btn-sm" id="closeDrawerBtn" aria-label="關閉文件預覽">${ICONS.x}關閉</button>
         </div>
         <p style="font-size:14px;color:var(--ink-muted);margin-top:0;">以下為去識別化模擬文件素材（實際作業留存於本機 cases/ 目錄）：</p>
+        ${doc.acquisitionGuide ? `<div class="callout callout-gold" style="margin-bottom:14px;">${ICONS.shield}<div><strong>台灣實務調閱管道（${escapeHtml(doc.estimatedTime || '快速取得')}）：</strong>${escapeHtml(doc.acquisitionGuide)}</div></div>` : ''}
         <div class="mock-paper">${escapeHtml(doc.preview)}</div>
       `);
     }
