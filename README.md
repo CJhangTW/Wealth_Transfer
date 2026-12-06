@@ -8,6 +8,9 @@
 
 面向台灣 3,000 萬～1 億元「準高資產家庭」與中立接案資產顧問（Family PM）設計之**純前端靜態互動工作流平台**。透過「確定性預脫敏閘道 → 離線 AI Agent 證據管線 → 前端確定性 115 年法稅規則引擎」三層架構，在零後端伺服器、零執行期付費 API 的條件下，兼顧**敏感財產個資防護**與**零幻覺法稅試算**。
 
+- **正式線上展示**：[https://wealth-transfer.cjhang.com/](https://wealth-transfer.cjhang.com/)
+- **瀏覽器即時驗算頁**：[https://wealth-transfer.cjhang.com/verify](https://wealth-transfer.cjhang.com/verify)
+
 ---
 
 ## Architecture
@@ -143,7 +146,8 @@ python -m http.server 8000
 
 ## Documentation Index
 
-- [docs/README.md](docs/README.md) — 專案全套文件索引（`docs/00`～`docs/05` 與系統規格書／實作計畫）
+- [docs/README.md](docs/README.md) — 專案全套文件索引（`docs/00`～`docs/06` 與系統規格書／實作計畫）
+- [docs/06-系統邊界說明與關鍵截圖.md](docs/06-系統邊界說明與關鍵截圖.md) — 一頁式系統資料風險、錯誤情境與法務邊界說明
 - [AGENTS.md](AGENTS.md) — 供 AI Coding Agent 遵循之架構地圖、硬性護欄與完成驗證門檻
 - [CONTRIBUTING.md](CONTRIBUTING.md) — 雙開發者與非工程成員協作操作指南
 

@@ -9,6 +9,7 @@
 | [02-網站架構與前端規範.md](02-網站架構與前端規範.md) | 03 Agent 與開發 | Legal Services 頁面資訊架構、純靜態模組切分、無障礙規範與 Cloudflare Pages 部署設定 | 已定稿 |
 | [03-資料契約與Agent工作流.md](03-資料契約與Agent工作流.md) | 03 Agent 與開發 | 兩段式 PII 預脫敏與 AWS Bedrock VPC 商轉防線、個案四階段結構、法源真值與驗證腳本 | 已定稿 |
 | [04-法稅規則驗證與風險邊界.md](04-法稅規則驗證與風險邊界.md) | 04 測試與風險 | 29 項 Node 與 9 項瀏覽器自動化驗算實績、財政部官方試算對帳表、資安與免責邊界 | 已定稿（待補官網截圖） |
-| [05-Demo展示與團隊分工紀錄.md](05-Demo展示與團隊分工紀錄.md) | 05 展示與紀錄 | 雙開發者貢獻矩陣、10 分鐘雙人發表腳本、三層備援 SOP、3 題微型試用回饋範本 | 已定稿（待補實測回饋） |
+| [05-Demo展示與團隊分工紀錄.md](05-Demo展示與團隊分工紀錄.md) | 05 展示與紀錄 | 雙開發者貢獻矩陣、7 頁 Google Slides 大綱、4 分鐘實機錄影分鏡、10 分鐘發表腳本與試用回饋表 | 已更新正式網址（待補試用回饋） |
+| [06-系統邊界說明與關鍵截圖.md](06-系統邊界說明與關鍵截圖.md) | 04 測試與風險 / 05 展示與紀錄 | 遴選專用 1 頁式系統資料風險、錯誤情境與法務邊界說明 ＋ 5 張關鍵截圖拍攝清單 | 文字定稿（待補截圖） |
 | [superpowers/specs/2026-12-06-wealth-transfer-demo-design.md](superpowers/specs/2026-12-06-wealth-transfer-demo-design.md) | 總規格基準 | 系統與業務設計規格書 V1.1（純台灣在地化定案版） | 已核准 |
 | [superpowers/plans/2026-12-06-wealth-transfer-demo-plan.md](superpowers/plans/2026-12-06-wealth-transfer-demo-plan.md) | 實作計畫 | 分階段 TDD 實作計畫 V1.1 | 已完成 |
