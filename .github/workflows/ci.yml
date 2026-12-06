@@ -1,0 +1,28 @@
+name: 契約驗證、PII 阻擋與 115 年法稅自動化驗算
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 簽出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: 契約驗證、PII 個資阻擋掃描與靜態資料發布檢查
+        run: node agents/scripts/validate-and-publish.mjs
+
+      - name: 確認 site/data/ 已與 cases/ 及法源庫保持同步
+        run: git diff --exit-code site/data/
+
+      - name: 執行全套自動化法稅與安全單元測試
+        run: node --test tests/*.test.mjs

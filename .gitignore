@@ -1,0 +1,29 @@
+# === 作業系統與編輯器暫存 ===
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# === 資安防呆：禁止誤提交環境密鑰與未脫敏原始文件 ===
+.env
+.env.*
+!.env.example
+raw-input/
+**/raw-unredacted/
+*.raw.txt
+*.raw.pdf
+*.raw.csv
+
+# === 開發與 AI 工具本機暫存 ===
+.superpowers/
+.claude/settings.local.json
+node_modules/
+__pycache__/
+*.pyc
+*.log
+tmp/
+temp/
