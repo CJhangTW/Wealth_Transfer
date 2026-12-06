@@ -136,3 +136,11 @@ test('Review Fix #2: rejects unofficial https URL and empty redFlag sources', ()
   assert.equal(r2.ok, false);
   assert.ok(r2.errors.some(e => e.includes('at least one')));
 });
+
+test('Polish #2: detects dashed unmasked bank account numbers while allowing masked accounts', () => {
+  const leaks = detectUnmaskedPii('銀行帳號 004-1234-5678-901 與 808-1122-3344-5566');
+  assert.equal(leaks.length, 2);
+
+  const safe = detectUnmaskedPii('銀行帳號 004-****-8901，日期 2026-12-06，地號 03**-00**');
+  assert.equal(safe.length, 0);
+});

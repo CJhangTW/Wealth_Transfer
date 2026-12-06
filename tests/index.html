@@ -23,6 +23,7 @@
 
   <script type="module">
     import { runBrowserSuite } from './browser-suite.js';
+    import { escapeHtml } from '../site/js/ui/icons.js';
 
     runBrowserSuite()
       .then(results => {
@@ -36,8 +37,8 @@
             r => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:#fff;">
             <div>
-              <div style="font-weight:700;color:var(--navy-deep);">${r.name}</div>
-              ${r.error ? `<div style="font-size:13px;color:var(--danger);margin-top:4px;">${r.error}</div>` : ''}
+              <div style="font-weight:700;color:var(--navy-deep);">${escapeHtml(r.name)}</div>
+              ${r.error ? `<div style="font-size:13px;color:var(--danger);margin-top:4px;">${escapeHtml(r.error)}</div>` : ''}
             </div>
             <span class="badge ${r.pass ? 'badge-ok' : 'badge-danger'}">${r.pass ? 'PASS' : 'FAIL'}</span>
           </div>

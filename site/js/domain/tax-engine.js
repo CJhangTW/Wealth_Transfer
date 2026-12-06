@@ -42,10 +42,11 @@ function computeSingle(caseData, options, missingDocIds) {
     ? round2(Math.max(0, (decedentMaritalNetWan - spouseMaritalWan) / 2))
     : 0;
 
+  const childDeductionWan = (Number(caseData.adultChildren) || 0) * TAX_RULES_2026.adultChildDeductionWan;
   const baseDeductionsWan =
     TAX_RULES_2026.estateExemptionWan +
     TAX_RULES_2026.spouseDeductionWan +
-    (Number(caseData.adultChildren) || 0) * TAX_RULES_2026.adultChildDeductionWan +
+    childDeductionWan +
     TAX_RULES_2026.funeralDeductionWan;
 
   const totalDeductionsWan = round2(baseDeductionsWan + debtDeductionWan + spouseClaimWan);
@@ -55,7 +56,7 @@ function computeSingle(caseData, options, missingDocIds) {
 
   const formulaSteps = [
     { label: `遺產計稅總額（已扣分年贈與 ${actualGiftWan} 萬）`, amountWan: taxableGrossWan },
-    { label: '減：免稅額 1,333＋配偶 553＋子女 112＋喪葬 138', amountWan: -baseDeductionsWan },
+    { label: `減：免稅額 1,333＋配偶 553＋子女 ${childDeductionWan}＋喪葬 138`, amountWan: -baseDeductionsWan },
     ...(debtDeductionWan > 0 ? [{ label: '減：生前未償債務（遺贈稅法 §17）', amountWan: -debtDeductionWan }] : []),
     { label: '減：配偶剩餘財產差額分配（民法 §1030-1）', amountWan: -spouseClaimWan },
     { label: '課稅遺產淨額', amountWan: netTaxableWan, emphasis: true },

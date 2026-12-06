@@ -5,7 +5,15 @@ import { pathToFileURL } from 'node:url';
 const PII_PATTERNS = [
   { type: 'taiwan_national_id', regex: /\b[A-Z][12]\d{8}\b/g },
   { type: 'taiwan_mobile', regex: /\b09\d{2}-?\d{3}-?\d{3}\b/g },
-  { type: 'unmasked_account_number', regex: /\b\d{12,16}\b/g }
+  { type: 'unmasked_account_number', regex: /\b\d{12,16}\b/g },
+  {
+    type: 'unmasked_dashed_account_number',
+    regex: /\b\d{3,4}(?:-\d{2,4}){2,4}\b/g,
+    predicate: m => {
+      const digits = m.replace(/-/g, '');
+      return digits.length >= 12 && digits.length <= 16;
+    }
+  }
 ];
 
 const REQUIRED_FIELDS = [
@@ -31,10 +39,11 @@ const REQUIRED_FIELDS = [
 export function detectUnmaskedPii(text) {
   if (typeof text !== 'string' || !text) return [];
   const findings = [];
-  for (const { type, regex } of PII_PATTERNS) {
+  for (const { type, regex, predicate } of PII_PATTERNS) {
     regex.lastIndex = 0;
     let m;
     while ((m = regex.exec(text)) !== null) {
+      if (predicate && !predicate(m[0])) continue;
       findings.push({ type, match: m[0] });
     }
   }

@@ -42,7 +42,7 @@ function renderDispatchHtml(dispatch) {
     .join('');
 }
 
-function renderResultsColHtml({ activeCase, baseline, complete, reserved, savedWan }) {
+function renderResultsColHtml({ activeCase, baseline, complete, reserved, savedWan, formulaOpen = true }) {
   return `
     <div class="panel" style="margin-bottom:20px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
@@ -63,7 +63,7 @@ function renderResultsColHtml({ activeCase, baseline, complete, reserved, savedW
         </div>
       </div>
 
-      <details open>
+      <details id="formulaDetails" ${formulaOpen ? 'open' : ''}>
         <summary>展開 115 年完整算稅公式明細（供評審現場驗算）</summary>
         <div class="table-wrap" style="margin-top:10px;"><table>
           <tbody>
@@ -147,7 +147,9 @@ export function renderAdvisorSandboxStage(container, { activeCase, missingDocs, 
 
     const resultsCol = container.querySelector('#sandboxResultsCol');
     if (resultsCol) {
-      resultsCol.innerHTML = renderResultsColHtml({ activeCase, baseline, complete, reserved, savedWan });
+      const detailsEl = resultsCol.querySelector('#formulaDetails');
+      const formulaOpen = detailsEl ? detailsEl.open : true;
+      resultsCol.innerHTML = renderResultsColHtml({ activeCase, baseline, complete, reserved, savedWan, formulaOpen });
     }
     return;
   }

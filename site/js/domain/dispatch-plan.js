@@ -14,17 +14,29 @@ export function buildDispatchChecklist(caseData, options = {}) {
     });
   }
 
-  if (opts.enableSpouseClaim || (opts.annualGiftYears || 0) > 0 || (caseData.debts || []).length > 0) {
+  const hasDebt = (caseData.debts || []).length > 0;
+  const hasGifting = (opts.annualGiftYears || 0) > 0;
+  if (opts.enableSpouseClaim || hasGifting || hasDebt) {
+    const cpaParts = [];
+    const cpaSources = [];
+    if (hasDebt) {
+      cpaParts.push('複核銀行未償債務餘額證明並辦理遺贈稅法 §17 扣除申報');
+      cpaSources.push('tw-egta-art17');
+    }
+    if (opts.enableSpouseClaim) {
+      cpaParts.push('複核婚前／繼承財產舉證並控管配偶剩餘財產差額一年給付期限');
+      cpaSources.push('tw-civil-art1030-1', 'tw-egta-art17-1');
+    }
+    if (hasGifting) {
+      cpaParts.push('追蹤每年 244 萬免稅贈與額度與申報紀錄');
+      cpaSources.push('tw-egta-art22');
+    }
     list.push({
       party: 'cpa',
       partyLabel: '合作執業會計師',
       priority: 'P0',
-      task:
-        '複核婚前／繼承財產舉證清單、' +
-        (opts.enableSpouseClaim
-          ? '申報配偶剩餘財產差額分配並控管一年給付期限'
-          : '追蹤每年 244 萬贈與免稅額申報紀錄'),
-      sourceIds: ['tw-civil-art1030-1', 'tw-egta-art17-1', 'tw-egta-art22']
+      task: cpaParts.join('；'),
+      sourceIds: cpaSources
     });
   }
 

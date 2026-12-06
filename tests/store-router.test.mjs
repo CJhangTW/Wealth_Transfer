@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createStore, getSafeStorage } from '../site/js/core/store.js';
 import { parseStageHash } from '../site/js/core/router.js';
 import { resolveCitationPayload } from '../site/js/ui/citation-drawer.js';
+import { escapeHtml } from '../site/js/ui/icons.js';
 import { canPatchSandboxInPlace } from '../site/js/features/advisor-sandbox.js';
 
 const LEGAL_SOURCES = JSON.parse(
@@ -73,4 +74,11 @@ test('Review Fix #1: canPatchSandboxInPlace detects mounted sandbox for same cas
   assert.equal(canPatchSandboxInPlace(mountedSame, 'case-a-taipei-retiree'), true);
   assert.equal(canPatchSandboxInPlace(mountedOther, 'case-a-taipei-retiree'), false);
   assert.equal(canPatchSandboxInPlace(unmounted, 'case-a-taipei-retiree'), false);
+});
+
+test('Polish #1: escapeHtml safely escapes <, >, &, and quotes in raw text previews', () => {
+  assert.equal(
+    escapeHtml('次女 13.2% < 16.67% & <script>"x"</script>'),
+    '次女 13.2% &lt; 16.67% &amp; &lt;script&gt;&quot;x&quot;&lt;/script&gt;'
+  );
 });

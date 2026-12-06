@@ -132,3 +132,18 @@ test('Dispatch checklist dynamically reflects selected strategies', () => {
   assert.ok(listB.some(i => i.party === 'corporate_legal'));
   assert.ok(listB.some(i => i.party === 'bank_scrivener'));
 });
+
+test('Polish #3 & #5: formula label scales dynamically with adultChildren and Case B default CPA cites debt verification', () => {
+  const threeChildCase = { ...CASE_A, adultChildren: 3 };
+  const { complete } = calculateEstateScenario(threeChildCase, {}, []);
+  assert.ok(
+    complete.formulaSteps.some(s => s.label.includes('子女 168')),
+    'formula label should show 3 * 56 = 168'
+  );
+
+  const defaultDispatchB = buildDispatchChecklist(CASE_B, {});
+  const cpaItem = defaultDispatchB.find(i => i.party === 'cpa');
+  assert.ok(cpaItem, 'Case B with debt should include CPA item');
+  assert.ok(cpaItem.task.includes('未償債務'), `expected debt task, got: ${cpaItem.task}`);
+  assert.equal(cpaItem.task.includes('244'), false, 'should not mention annual gift when annualGiftYears is 0');
+});

@@ -1,4 +1,4 @@
-import { ICONS } from './icons.js';
+import { ICONS, escapeHtml } from './icons.js';
 
 export function resolveCitationPayload(sourceId, legalSources, contextNote = '') {
   const map = (legalSources && legalSources.sources) || {};
@@ -20,9 +20,18 @@ export function resolveCitationPayload(sourceId, legalSources, contextNote = '')
 }
 
 export function createCitationDrawer(overlayEl, contentEl, legalSources) {
-  const close = () => overlayEl.classList.remove('open');
+  let lastTriggerEl = null;
+
+  const close = () => {
+    overlayEl.classList.remove('open');
+    if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
+      lastTriggerEl.focus();
+    }
+    lastTriggerEl = null;
+  };
 
   const openHtml = html => {
+    lastTriggerEl = document.activeElement;
     contentEl.innerHTML = html;
     overlayEl.classList.add('open');
     const closeBtn = contentEl.querySelector('#closeDrawerBtn');
@@ -36,7 +45,7 @@ export function createCitationDrawer(overlayEl, contentEl, legalSources) {
     if (e.target === overlayEl) close();
   });
   window.addEventListener('keydown', e => {
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape' && overlayEl.classList.contains('open')) close();
   });
 
   return {
@@ -47,16 +56,16 @@ export function createCitationDrawer(overlayEl, contentEl, legalSources) {
       openHtml(`
         <div class="drawer-head">
           <div>
-            <span class="badge badge-gold">${payload.effectiveYear}</span>
-            <h2 style="margin:10px 0 4px;font-size:22px;color:var(--navy-deep);">${payload.statute} ${payload.article}</h2>
-            <div style="font-size:14px;color:var(--ink-muted);">${payload.title}</div>
+            <span class="badge badge-gold">${escapeHtml(payload.effectiveYear)}</span>
+            <h2 style="margin:10px 0 4px;font-size:22px;color:var(--navy-deep);">${escapeHtml(payload.statute)} ${escapeHtml(payload.article)}</h2>
+            <div style="font-size:14px;color:var(--ink-muted);">${escapeHtml(payload.title)}</div>
           </div>
           <button class="btn btn-outline btn-sm" id="closeDrawerBtn" aria-label="關閉法條側欄">${ICONS.x}關閉</button>
         </div>
-        <p style="font-size:15.5px;line-height:1.85;margin-top:0;">${payload.summary}</p>
-        ${payload.contextNote ? `<div class="callout callout-navy" style="margin-top:14px;">${ICONS.shield}<div>${payload.contextNote}</div></div>` : ''}
+        <p style="font-size:15.5px;line-height:1.85;margin-top:0;">${escapeHtml(payload.summary)}</p>
+        ${payload.contextNote ? `<div class="callout callout-navy" style="margin-top:14px;">${ICONS.shield}<div>${escapeHtml(payload.contextNote)}</div></div>` : ''}
         <div style="margin-top:24px;padding-top:18px;border-top:1px solid var(--border);">
-          <a class="btn btn-navy" href="${payload.officialUrl}" target="_blank" rel="noopener noreferrer">
+          <a class="btn btn-navy" href="${escapeHtml(payload.officialUrl)}" target="_blank" rel="noopener noreferrer">
             前往全國法規資料庫查閱原文 ${ICONS.ext}
           </a>
         </div>
@@ -67,13 +76,13 @@ export function createCitationDrawer(overlayEl, contentEl, legalSources) {
       openHtml(`
         <div class="drawer-head">
           <div>
-            <span class="badge badge-gold">${doc.category}</span>
-            <h2 style="margin:10px 0 4px;font-size:21px;color:var(--navy-deep);">${doc.name}</h2>
+            <span class="badge badge-gold">${escapeHtml(doc.category)}</span>
+            <h2 style="margin:10px 0 4px;font-size:21px;color:var(--navy-deep);">${escapeHtml(doc.name)}</h2>
           </div>
           <button class="btn btn-outline btn-sm" id="closeDrawerBtn" aria-label="關閉文件預覽">${ICONS.x}關閉</button>
         </div>
         <p style="font-size:14px;color:var(--ink-muted);margin-top:0;">以下為去識別化模擬文件素材（實際作業留存於本機 cases/ 目錄）：</p>
-        <div class="mock-paper">${doc.preview}</div>
+        <div class="mock-paper">${escapeHtml(doc.preview)}</div>
       `);
     }
   };

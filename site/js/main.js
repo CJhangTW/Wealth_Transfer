@@ -2,6 +2,7 @@ import { loadAppData } from './core/content-loader.js';
 import { createStore, getSafeStorage } from './core/store.js';
 import { bindHashRouter } from './core/router.js';
 import { createCitationDrawer } from './ui/citation-drawer.js';
+import { escapeHtml } from './ui/icons.js';
 import { renderMarketBand } from './features/market-band.js';
 import { renderCollectStage } from './features/collect.js';
 import { renderAgentAuditStage } from './features/agent-audit.js';
@@ -120,7 +121,7 @@ async function bootstrap() {
 
     render();
   } catch (err) {
-    workspaceBody.innerHTML = `<div class="callout callout-danger" role="alert"><div>載入靜態資料失敗：${err.message}。請以 HTTP 伺服器（如 <code>python -m http.server 8000</code>）開啟 <code>/site/</code>，勿以 <code>file://</code> 直接開啟。</div></div>`;
+    workspaceBody.innerHTML = `<div class="callout callout-danger" role="alert"><div>載入靜態資料失敗：${escapeHtml(err.message)}。請以 HTTP 伺服器（如 <code>python -m http.server 8000</code>）開啟 <code>/site/</code>，勿以 <code>file://</code> 直接開啟。</div></div>`;
   }
 }
 
