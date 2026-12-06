@@ -3,6 +3,9 @@ import { createStore } from './core/store.js';
 import { bindHashRouter } from './core/router.js';
 import { createCitationDrawer } from './ui/citation-drawer.js';
 import { renderMarketBand } from './features/market-band.js';
+import { renderCollectStage } from './features/collect.js';
+import { renderAgentAuditStage } from './features/agent-audit.js';
+import { renderAdvisorSandboxStage } from './features/advisor-sandbox.js';
 
 async function bootstrap() {
   const workspaceBody = document.getElementById('workspaceBody');
@@ -55,6 +58,10 @@ async function bootstrap() {
 
     const render = () => {
       const state = store.getState();
+      const activeCase = data.cases[state.activeCaseId];
+      const missingDocs = store.getActiveMissingDocs();
+      const sandboxOptions = store.getActiveSandboxOptions();
+
       renderMarketBand({
         cardsEl: document.getElementById('caseCards'),
         chartEl: document.getElementById('wealthChartWrap'),
@@ -69,8 +76,29 @@ async function bootstrap() {
           document.getElementById('workflow').scrollIntoView({ behavior: 'smooth' });
         }
       });
+
       renderToolbar();
-      workspaceBody.innerHTML = `<div class="panel">目前階段：${state.stage}（模組接入中）</div>`;
+
+      if (state.stage === 'collect') {
+        renderCollectStage(workspaceBody, { activeCase, missingDocs, store, drawer });
+      } else if (state.stage === 'audit') {
+        renderAgentAuditStage(workspaceBody, {
+          activeCase,
+          missingDocs,
+          agentStep: state.agentStep,
+          legalSources: data.legalSources,
+          store,
+          drawer
+        });
+      } else {
+        renderAdvisorSandboxStage(workspaceBody, {
+          activeCase,
+          missingDocs,
+          sandboxOptions,
+          store,
+          drawer
+        });
+      }
     };
 
     store.subscribe(render);
@@ -88,11 +116,9 @@ async function bootstrap() {
       a.onclick = () => store.setStage(a.dataset.jump);
     });
 
-    // Expose drawer cleanly for Task 6 stage renderers
-    window.__appCtx = { data, store, drawer };
     render();
   } catch (err) {
-    workspaceBody.innerHTML = `<div class="callout callout-danger" role="alert"><div>載入靜態資料失敗：${err.message}。請使用 HTTP 伺服器（如 <code>python -m http.server 8000</code>）開啟 <code>/site/</code>，勿以 <code>file://</code> 直接開啟。</div></div>`;
+    workspaceBody.innerHTML = `<div class="callout callout-danger" role="alert"><div>載入靜態資料失敗：${err.message}。請以 HTTP 伺服器（如 <code>python -m http.server 8000</code>）開啟 <code>/site/</code>，勿以 <code>file://</code> 直接開啟。</div></div>`;
   }
 }
 

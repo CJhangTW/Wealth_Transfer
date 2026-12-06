@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>115 年台灣資產傳承規則引擎｜瀏覽器自動化驗算測試</title>
+  <link rel="stylesheet" href="../site/css/style.css" />
+</head>
+<body style="background:var(--bg-mist);padding:36px 20px;">
+  <main class="container" style="max-width:860px;">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+        <div>
+          <div style="font-size:12px;font-weight:700;letter-spacing:0.1em;color:var(--gold-ink);">AUTOMATED TAX &amp; CONTRACT VERIFICATION</div>
+          <h1 style="margin:4px 0 0;font-size:26px;color:var(--navy-deep);">115 年法稅規則引擎・瀏覽器即時驗算結果</h1>
+        </div>
+        <a class="btn btn-navy btn-sm" href="../site/index.html">返回展示網站</a>
+      </div>
+      <div id="summary" class="callout callout-navy">正在執行自動化驗算測試…</div>
+      <div id="list"></div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { runBrowserSuite } from './browser-suite.js';
+
+    runBrowserSuite()
+      .then(results => {
+        const passed = results.filter(r => r.pass).length;
+        const summary = document.getElementById('summary');
+        summary.className = passed === results.length ? 'callout callout-navy' : 'callout callout-danger';
+        summary.innerHTML = `<div><strong>測試結果：${passed} / ${results.length} 項全數通過</strong>（直接呼叫 <code>site/js/domain/</code> 確定性純函數與 <code>site/data/</code> 正式資料）</div>`;
+
+        document.getElementById('list').innerHTML = results
+          .map(
+            r => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:#fff;">
+            <div>
+              <div style="font-weight:700;color:var(--navy-deep);">${r.name}</div>
+              ${r.error ? `<div style="font-size:13px;color:var(--danger);margin-top:4px;">${r.error}</div>` : ''}
+            </div>
+            <span class="badge ${r.pass ? 'badge-ok' : 'badge-danger'}">${r.pass ? 'PASS' : 'FAIL'}</span>
+          </div>
+        `
+          )
+          .join('');
+      })
+      .catch(err => {
+        const summary = document.getElementById('summary');
+        summary.className = 'callout callout-danger';
+        summary.textContent = `測試載入失敗：${err.message}（請使用 HTTP 伺服器開啟 /tests/index.html）`;
+      });
+  </script>
+</body>
+</html>
