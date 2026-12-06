@@ -1,67 +1,155 @@
-# 承典家族資產傳承顧問｜台灣中立接案傳承工作流展示網站
+# 承典家族資產傳承顧問｜Wealth Transfer Advisory Workflow
 
-> 雙開發者協作專案・純前端靜態互動網站 × 本機 AI Agent 證據管線 × 115 年（2026）確定性台灣法稅沙盤
+[![CI](https://github.com/CJhangTW/Wealth_Transfer/actions/workflows/ci.yml/badge.svg)](https://github.com/CJhangTW/Wealth_Transfer/actions/workflows/ci.yml)
+![Runtime](https://img.shields.io/badge/Runtime-Vanilla%20ESM%20%7C%20Zero%20Build-1E3A5F)
+![Node](https://img.shields.io/badge/Node.js-22%2B-1E3A5F)
+![Tax%20Rules](https://img.shields.io/badge/TW%20Tax%20Rules-2026%20(ROC%20115)-C8A23E)
+![License](https://img.shields.io/badge/License-MIT-475569)
 
-**產品一句話**：鎖定台灣 3,000 萬～1 億元「準高資產族」服務真空，以「客戶文件盤點 → 本機 AI 脫敏與法條溯源 → 資深顧問確定性沙盤與跨專業派工」三階段透明工作流，展現接案型中立資產顧問（Family PM）如何安全、零幻覺地解決家族傳承落地卡關。
-
----
-
-## 核心特色與兩組 100% 台灣在地案例
-
-1. **案例 A｜林氏雙北退休家庭（市價 6,800 萬，全台前 5%～8%）**
-   - 痛點：雙北兩間無貸款房產佔總市價 67.6%、名下存款僅 200 萬不夠繳 206.4 萬遺產稅、64 歲一次躉繳 700 萬壽險踩中實質課稅、前年匯給長子 300 萬購屋款依法併計遺產、口頭分配侵害次女法定特留分。
-2. **案例 B｜陳氏傳產中小企業主家庭（市價 9,800 萬，全台前 2%～3%）**
-   - 痛點：未上市家族公司 70% 股權估值 4,200 萬、緊鄰 5,621 萬「15% 稅率跳級線」（漏交 500 萬廠房銀行貸款證明即跳進 15% 級距平白多繳 57.15 萬）、長子接班與未進公司次女之特留分正面衝突、缺乏閉鎖性公司防股權外流機制。
+面向台灣 3,000 萬～1 億元「準高資產家庭」與中立接案資產顧問（Family PM）設計之**純前端靜態互動工作流平台**。透過「確定性預脫敏閘道 → 離線 AI Agent 證據管線 → 前端確定性 115 年法稅規則引擎」三層架構，在零後端伺服器、零執行期付費 API 的條件下，兼顧**敏感財產個資防護**與**零幻覺法稅試算**。
 
 ---
 
-## 專案目錄結構
+## Architecture
 
-- `AGENTS.md` — 供 Codex / Claude Code 本地帶框架 Agent 代理執行之規範總入口。
-- `design-system/wealth-transfer-advisory/` — 透過 `ui-ux-pro-max` 產出之 Legal Services（Trust & Authority + Minimalism）設計系統與 Token。
-- `docs/` — 依 5 大職能面向留存之市場調研、設計規格書與實作計畫（`docs/01`～`docs/05` 由雙開發者逐步確認定稿，詳見 [docs/README.md](docs/README.md)）。
-- `agents/` — 本機 AI 四階段提示詞 SOP（`prompts/`）、台灣 115 年官方原始法源單一真值庫（`knowledge/legal-sources.json`）、以及契約／PII 脫敏驗證與發布腳本（`scripts/validate-and-publish.mjs`）。
-- `cases/` — 每個個案獨立保存 `01-raw-docs` → `02-agent-extract` → `03-legal-audit` → `04-advisor-brief` 四階段證據。
-- `site/` — 純前端靜態網站（無後端、無建置打包、零執行期付費 API，Cloudflare Pages 發布目錄）：
-  - `site/index.html`：正式模組化入口（Legal Services 深藍＋霧金風格，含階段 1 調閱指引與階段 2 PII 預脫敏現場實測盒）。
-  - `site/verify.html`：獨立靜態瀏覽器驗算頁（隨 `site/` 一併部署於 Cloudflare Pages 亦可執行）。
-- `tests/` — Node 自動化驗算與契約測試（`*.test.mjs`），以及可直接在瀏覽器檢視的即時驗算測試頁（`tests/index.html`）。
+本專案刻意將「非結構化文件理解（AI 擅長）」與「法定稅額／特留分精算（確定性程式擅長）」解耦，採單向可稽核資料流：
+
+```mermaid
+flowchart LR
+  A["原始客戶文件<br/>(未脫敏)"] --> B["Stage 0: 確定性 PII 預脫敏<br/>agents/scripts/redact-raw.mjs"]
+  B --> C["Stage 1-4: AI 語意抽取與法條索引<br/>Demo: Codex / Claude Code<br/>Prod: AWS Bedrock Private VPC"]
+  C --> D["個案四階段留存證據<br/>cases/&lt;case-id&gt;/01..04"]
+  D --> E["契約檢核 + PII 阻擋 + .gov.tw 驗證<br/>agents/scripts/validate-and-publish.mjs"]
+  L["單一法源真值庫<br/>agents/knowledge/legal-sources.json"] --> E
+  E --> F["去識別化靜態資料包<br/>site/data/*.json"]
+  F --> G["純前端 Vanilla ESM 應用<br/>site/index.html + site/js/domain/"]
+  G --> H["Cloudflare Pages 靜態託管<br/>site/_headers (Strict CSP)"]
+```
+
+### 核心工程決策
+- **零幻覺算稅（Deterministic Domain Layer）**：AI 僅負責抽取欄位、辨識紅旗與綁定 `sourceId`；所有遺產稅、配偶剩餘財產差額分配（民法 §1030-1）、分年贈與上限與特留分（民法 §1223）一律由 `site/js/domain/` 純函數即時重算並通過自動化單元測試。
+- **兩段式資安防線（Defense in Depth）**：前後端共用同一份確定性遮罩引擎 `site/js/domain/pii-gateway.js`；發布前由 `validate-and-publish.mjs` 強制阻擋未遮罩身分證、手機、連續與連字號銀行帳號，以及非台灣政府 `.gov.tw` 官方網址。
+- **單一真值源（Single Source of Truth）**：所有法源條文集中維護於 `agents/knowledge/legal-sources.json`，所有個案原件與稽核紀錄集中於 `cases/`；`site/data/` 為自動化檢核產出物，不應手動編輯。
+- **零建置純靜態部署**：原生 HTML5 + CSS3 + Vanilla ESM，無 React／Vite／npm 依賴，支援 Cloudflare Pages 直接發布與本機完全離線展示。
 
 ---
 
-## 本機執行、驗證與測試
+## Built-in Domain Scenarios
 
-在專案根目錄執行：
+內建兩組 100% 台灣在地化驗證案例，所有試算數值均與民國 115 年（2026）《遺產及贈與稅法》及《民法》條文對齊：
+
+| 案例 ID | 家庭輪廓（市價規模） | 未規劃基準稅額 | 關鍵策略效益 | 模擬缺件偏差驗證 |
+| :--- | :--- | :---: | :--- | :--- |
+| `case-a-taipei-retiree` | 林氏雙北退休家庭（6,800 萬，全台前 5%～8%） | **206.4 萬**（現金僅 200 萬，缺口 6.4 萬） | 啟動 §1030-1 降至 **41.4 萬**；搭配合規壽險降至 **6.4 萬**、現金充足、特留分轉綠燈 | 漏交近 2 年匯款 300 萬（`doc-a07`）→ 低估 **-30.0 萬** |
+| `case-b-sme-owner` | 陳氏傳產中小企業主（9,800 萬，全台前 2%～3%） | **526.4 萬**（10%，緊鄰 5,621 萬跳級線） | 啟動 §1030-1 降至 **206.4 萬**；導入閉鎖性公司防股權外流並補足次女特留分 | 漏交 500 萬廠房借款證明（`doc-b06`）→ 跨入 **15% 級距**多繳 **+57.15 萬** |
+
+---
+
+## Repository Structure
+
+```text
+.
+├── AGENTS.md / CLAUDE.md                 # AI Coding Agent 規範總入口（Codex / Claude Code / Antigravity）
+├── CONTRIBUTING.md                       # 雙開發者與非工程成員 Vibe Coding 協作指南
+├── .github/workflows/ci.yml              # GitHub Actions 自動化契約、PII、同步與單元測試關卡
+├── agents/
+│   ├── knowledge/legal-sources.json      # 13 條台灣 115 年官方原始法源單一真值庫（law.moj.gov.tw）
+│   ├── prompts/01..04.md                 # 本地 AI 四階段標準作業提示詞（extract / valuate / audit / brief）
+│   └── scripts/
+│       ├── redact-raw.mjs                # Stage 0 本機確定性 PII 預脫敏 CLI
+│       └── validate-and-publish.mjs      # Schema、PII、sourceDocId、.gov.tw 驗證與 site/data/ 發布器
+├── cases/
+│   ├── case-a-taipei-retiree/01..04/     # 案例 A 四階段留存證據與模擬去識別化文件
+│   └── case-b-sme-owner/01..04/          # 案例 B 四階段留存證據與模擬去識別化文件
+├── design-system/wealth-transfer-advisory/ # Legal Services (Trust & Authority + Minimalism) 設計系統
+├── docs/                                 # 市場研究、PRD、前端規範、資料契約、驗證邊界與展示腳本
+├── site/                                 # Cloudflare Pages 純靜態發布目錄（Build output directory）
+│   ├── index.html                        # 正式展示網站（含三階段互動與 PII 閘道現場實測盒）
+│   ├── verify.html                       # 獨立靜態瀏覽器即時驗算測試頁（9 項核心驗算）
+│   ├── 404.html / favicon.svg / _headers # 錯誤引導頁、品牌圖示與 Cloudflare 嚴格安全標頭
+│   ├── css/style.css
+│   ├── data/                             # 由 validate-and-publish.mjs 自動產生，請勿手改
+│   └── js/
+│       ├── core/                         # content-loader、store（含 getSafeStorage）、router
+│       ├── domain/                       # pii-gateway、tax-rules-2026、tax-engine、reserved-share、dispatch-plan
+│       ├── ui/                           # icons（0 emoji + escapeHtml）、citation-drawer
+│       └── features/                     # market-band、collect、agent-audit、advisor-sandbox
+└── tests/                                # Node 22 原生 test runner 自動化測試套件（29 tests）
+```
+
+---
+
+## Quick Start
+
+### Prerequisites
+- **Node.js 22+**（使用內建 `node --test` 與 ESM，零第三方 npm 套件）
+- **Python 3.x**（僅用於本機靜態 HTTP 預覽）
+
+### Local Commands
 
 ```powershell
-# 0. 本機確定性預脫敏示範（資料進入 AI 語意整理前先由純程式遮罩 PII）
-node agents/scripts/redact-raw.mjs <原始文字檔> <脫敏輸出檔>
+# 1. （選用）對含個資文字執行本機確定性預脫敏
+node agents/scripts/redact-raw.mjs <input.txt> <output-redacted.txt>
 
-# 1. 執行個案契約檢核、PII 個資阻擋掃描，並發布去識別化靜態資料至 site/data/
+# 2. 執行個案契約檢核、PII 掃描、.gov.tw 網址檢查並同步發布至 site/data/
 node agents/scripts/validate-and-publish.mjs
 
-# 2. 執行全套自動化驗算與單元測試（115 年稅法、特留分、缺件誤差、PII 阻擋、路由容錯）
+# 3. 執行全套自動化驗算與安全測試（目前 29 / 29 PASS）
 node --test tests/*.test.mjs
 
-# 3. 啟動純靜態預覽伺服器（勿直接以 file:// 開啟 ES Modules）
+# 4. 啟動本機靜態伺服器（ES Modules 需透過 HTTP 開啟，請勿使用 file://）
 python -m http.server 8000
 ```
 
 啟動後於瀏覽器開啟：
-- **正式展示網站**：`http://localhost:8000/site/index.html`
-- **瀏覽器端即時驗算測試頁**：`http://localhost:8000/tests/index.html`
+- **正式互動網站**：`http://localhost:8000/site/index.html`
+- **獨立瀏覽器即時驗算頁**：`http://localhost:8000/site/verify.html`
 
 ---
 
-## 靜態部署（Cloudflare Pages / GitHub Pages）
+## Verification & CI Quality Gate
 
-本網站為純靜態 HTML + CSS + Vanilla ECMAScript Modules，無須任何建置工具或環境變數：
-- **Cloudflare Pages**：Framework preset 選 `None`、Build command 留空（或 `exit 0`）、Build output directory 填 `site`。
-- **GitHub Pages**：發布根目錄後直接瀏覽 `/site/`，或將 `site/` 設為靜態發布目錄。
+每次 push 或 Pull Request 至 `main`／`develop`，[`.github/workflows/ci.yml`](.github/workflows/ci.yml) 自動執行三道檢查：
+1. `node agents/scripts/validate-and-publish.mjs` — 確保無 PII 外洩、無斷鏈 `sourceDocId`／`sourceId`、所有法源指向官方 `.gov.tw`。
+2. `git diff --exit-code site/data/` — 確保 `site/data/` 與 `cases/` 及 `legal-sources.json` 保持嚴格同步。
+3. `node --test tests/*.test.mjs` — 執行全部 **29 項自動化測試**：
+
+| 測試檔案 | 涵蓋驗證重點 | 測試數 |
+| :--- | :--- | :---: |
+| `tests/legal-sources.test.mjs` | 13 條官方原始法源結構與 `.gov.tw` 網域、主計總處 D1–D9 單調性與警戒線 | 2 |
+| `tests/pii-gateway.test.mjs` | 身分證／手機／連續與連字號帳號預脫敏、`redact-raw.mjs` CLI 實檔處理與法源預檢 | 3 |
+| `tests/validator.test.mjs` | 阻擋未遮罩 PII、非官方 HTTPS 網址、空紅旗法源、未知 `sourceDocId` | 7 |
+| `tests/cases-publish.test.mjs` | 雙案例四階段結構建置與發布完整性 | 1 |
+| `tests/tax-engine.test.mjs` | 115 年 10%/15%/20% 累進公式、§1030-1、10 年贈與上限不透支、缺件跳級偏差、特留分與派工 | 10 |
+| `tests/store-router.test.mjs` | 未知 Hash 路由容錯、`localStorage` 遭拒降級、沙盤原地更新不失焦、`escapeHtml` | 6 |
 
 ---
 
-## 資料安全與法律免責界線
+## Deployment & Security Headers
 
-- 所有範例人物、身分證字號、帳號、統編、地號與保單號均為虛構去識別化資料；Demo 階段採「本機純程式預脫敏（`redact-raw.mjs`）→ AI 語意整理 → 確定性公式算稅」兩段式防線，正式商轉規劃採金融業合規之 **AWS Bedrock 零資料留存私有通道（VPC）＋ PII 遮罩閘道**，前端靜態網站永遠僅呈現脫敏後報告。
-- 本系統定位為「前期資產盤點、風險初篩與家族溝通輔助工具」，所有最終公證遺囑、閉鎖性公司章程修訂、信託契約與遺產贈與稅申報，均須委由具執照之執業律師、會計師與地政士依法辦理。
+### Cloudflare Pages
+| 設定欄位 | 建議值 |
+| :--- | :--- |
+| Framework preset | `None` |
+| Build command | *(留空或 `exit 0`)* |
+| Build output directory | `site` |
+
+### Static Security Headers (`site/_headers`)
+隨 `site/` 一併生效於 Cloudflare Pages：
+- **Strict CSP**：`script-src 'self'`（全站零 inline script，`verify.html` 邏輯已獨立拆至 `site/js/verify-main.js`）、`frame-ancestors 'none'`、`object-src` 受限於 `default-src 'self'`。
+- **防嗅探與點擊劫持**：`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: strict-origin-when-cross-origin`、`Permissions-Policy` 關閉相機／麥克風／定位／支付權限。
+
+---
+
+## Documentation Index
+
+- [docs/README.md](docs/README.md) — 專案全套文件索引（`docs/00`～`docs/05` 與系統規格書／實作計畫）
+- [AGENTS.md](AGENTS.md) — 供 AI Coding Agent 遵循之架構地圖、硬性護欄與完成驗證門檻
+- [CONTRIBUTING.md](CONTRIBUTING.md) — 雙開發者與非工程成員協作操作指南
+
+---
+
+## Disclaimer & License
+
+- **免責聲明**：本專案所有個案人物、證號、帳號、統編與地號皆為虛構脫敏資料；系統定位為「前期資產盤點、法稅風險初篩與家族溝通輔助工具」，不構成正式法律意見或稅務簽證，正式遺囑、閉鎖性公司章程與遺產贈與稅申報須委由執業律師與會計師依法辦理。
+- **授權條款**：採 [MIT License](LICENSE) 授權（Copyright © 2026 Cheng Jhang & Wei Huang）。
