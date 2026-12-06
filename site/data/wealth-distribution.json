@@ -1,0 +1,26 @@
+{
+  "source": "行政院主計總處《家庭財富分配統計》（2021 年底基準）＆ 財政部 115 年（2026）遺產及贈與稅公告",
+  "medianWan": 894,
+  "meanWan": 1638,
+  "gini": 0.606,
+  "top20MeanWan": 5133,
+  "top20SharePct": 62.68,
+  "awarenessPct": 85,
+  "executionPct": 3.7,
+  "deciles": [
+    { "label": "D1", "percentile": 10, "netWorthWan": 143 },
+    { "label": "D2", "percentile": 20, "netWorthWan": 319 },
+    { "label": "D3", "percentile": 30, "netWorthWan": 490 },
+    { "label": "D4", "percentile": 40, "netWorthWan": 677 },
+    { "label": "D5 中位數", "percentile": 50, "netWorthWan": 894 },
+    { "label": "D6", "percentile": 60, "netWorthWan": 1171 },
+    { "label": "D7", "percentile": 70, "netWorthWan": 1547 },
+    { "label": "D8 前20%", "percentile": 80, "netWorthWan": 2134 },
+    { "label": "D9 前10%", "percentile": 90, "netWorthWan": 3391 }
+  ],
+  "thresholds": [
+    { "id": "estate-start", "label": "遺產稅起徵線 2,136 萬（對齊全台前 20%）", "amountWan": 2136, "colorToken": "gold" },
+    { "id": "advisor-start", "label": "獨立顧問門檻 3,000 萬（對齊全台前 10%）", "amountWan": 3000, "colorToken": "navy" },
+    { "id": "bracket-15", "label": "遺產稅 15% 跳級線 5,621 萬", "amountWan": 5621, "colorToken": "danger" }
+  ]
+}
