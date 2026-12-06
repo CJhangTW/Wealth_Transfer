@@ -50,7 +50,7 @@ export function renderAgentAuditStage(container, { activeCase, missingDocs, agen
           <strong style="font-size:16px;color:var(--navy-deep);">PII 預脫敏閘道・現場即時實測盒（純瀏覽器本機確定性引擎）</strong>
           <button class="btn btn-outline btn-sm" id="fillPiiSampleBtn">帶入含個資範例文字</button>
         </div>
-        <p style="margin:0 0 10px;font-size:13.5px;color:var(--ink-muted);">評審可現場輸入任意虛構身分證字號、手機或 12–16 碼銀行帳號，立即驗證本機確定性閘道在資料進入任何 AI 模型前如何自動攔截遮罩：</p>
+        <p style="margin:0 0 10px;font-size:13.5px;color:var(--ink-muted);">可直接於此輸入任意虛構身分證字號、手機或 12–16 碼銀行帳號，立即驗證本機確定性閘道在資料進入任何 AI 模型前如何自動攔截遮罩：</p>
         <textarea id="piiTestInput" rows="3" aria-label="輸入待預脫敏測試文字" style="width:100%;padding:10px 12px;border:1px solid var(--border-strong);border-radius:4px;font-family:var(--font-sans);font-size:14px;line-height:1.6;">${escapeHtml(DEFAULT_GATEWAY_SAMPLE)}</textarea>
         <div id="piiTestOutput" style="margin-top:12px;"></div>
       </div>

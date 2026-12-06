@@ -64,7 +64,7 @@ function renderResultsColHtml({ activeCase, baseline, complete, reserved, savedW
       </div>
 
       <details id="formulaDetails" ${formulaOpen ? 'open' : ''}>
-        <summary>展開 115 年完整算稅公式明細（供評審現場驗算）</summary>
+        <summary>展開 115 年完整算稅公式明細（供現場即時驗算）</summary>
         <div class="table-wrap" style="margin-top:10px;"><table>
           <tbody>
             ${complete.formulaSteps

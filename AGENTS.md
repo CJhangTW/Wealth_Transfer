@@ -17,7 +17,7 @@
 | 調整畫面排版、配色、字體、按鈕或前端元件 | `design-system/wealth-transfer-advisory/MASTER.md`、`docs/02-網站架構與前端規範.md` | 遵守 Legal Services（深藍 `#152A47`＋霧金 `#C8A23E`、0 emoji、無障礙）規範 |
 | 新增／修改個案資產文件、AI 稽核紅旗或法條索引 | `docs/03-資料契約與Agent工作流.md`、`agents/README.md`、`cases/README.md` | 遵守 `cases/` 四階段格式、PII 遮罩與單一法源契約 |
 | 調整 115 年遺贈稅公式、特留分邏輯或補對帳紀錄 | `docs/04-法稅規則驗證與風險邊界.md` | 核對法定稅率級距、缺件誤差基準與免責界線 |
-| 編修 10 分鐘簡報腳本、分工矩陣或填入真實試用回饋 | `docs/05-Demo展示與團隊分工紀錄.md` | 對齊第 11 組（張晟／黃齡緯）分工與三層備援 SOP |
+| 編修 10 分鐘簡報腳本、分工矩陣或填入真實試用回饋 | `docs/05-Demo展示與團隊分工紀錄.md` | 對齊雙開發者（張晟／黃齡緯）分工與三層備援 SOP |
 | 查閱完整定案系統規格（含已決策之設計取捨） | `docs/superpowers/specs/2026-12-06-wealth-transfer-demo-design.md` | 衝突時以此份已核准規格書為最終依據 |
 
 ## 3. 專案架構與「唯一正確修改位置」地圖（Single Source of Truth）

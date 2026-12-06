@@ -1,6 +1,6 @@
 # 承典家族資產傳承顧問｜台灣中立接案傳承工作流展示網站
 
-> 第 11 組（2 人小組）Demo Day 作品・純前端靜態互動網站 × 本機 AI Agent 證據管線 × 115 年（2026）確定性台灣法稅沙盤
+> 雙開發者協作專案・純前端靜態互動網站 × 本機 AI Agent 證據管線 × 115 年（2026）確定性台灣法稅沙盤
 
 **產品一句話**：鎖定台灣 3,000 萬～1 億元「準高資產族」服務真空，以「客戶文件盤點 → 本機 AI 脫敏與法條溯源 → 資深顧問確定性沙盤與跨專業派工」三階段透明工作流，展現接案型中立資產顧問（Family PM）如何安全、零幻覺地解決家族傳承落地卡關。
 
@@ -19,7 +19,7 @@
 
 - `AGENTS.md` — 供 Codex / Claude Code 本地帶框架 Agent 代理執行之規範總入口。
 - `design-system/wealth-transfer-advisory/` — 透過 `ui-ux-pro-max` 產出之 Legal Services（Trust & Authority + Minimalism）設計系統與 Token。
-- `docs/` — 依比賽 5 大角色留存之市場調研、設計規格書與實作計畫（`docs/01`～`docs/05` 採第 11 組逐步確認增量定稿，詳見 [docs/README.md](docs/README.md)）。
+- `docs/` — 依 5 大職能面向留存之市場調研、設計規格書與實作計畫（`docs/01`～`docs/05` 由雙開發者逐步確認定稿，詳見 [docs/README.md](docs/README.md)）。
 - `agents/` — 本機 AI 四階段提示詞 SOP（`prompts/`）、台灣 115 年官方原始法源單一真值庫（`knowledge/legal-sources.json`）、以及契約／PII 脫敏驗證與發布腳本（`scripts/validate-and-publish.mjs`）。
 - `cases/` — 每個個案獨立保存 `01-raw-docs` → `02-agent-extract` → `03-legal-audit` → `04-advisor-brief` 四階段證據。
 - `site/` — 純前端靜態網站（無後端、無建置打包、零執行期付費 API，Cloudflare Pages 發布目錄）：

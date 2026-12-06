@@ -3,7 +3,7 @@
 - **日期**：2026-12-06
 - **狀態**：已核准定案（已同步純台灣在地化案例 B 與 Legal Services 視覺版型）
 - **專案目錄**：`Wealth_Transfer_Demo`
-- **團隊資訊**：第 11 組（2 人小組，共同分擔比賽 5 項標準角色）
+- **團隊資訊**：雙開發者協作（共同分擔 5 項專案標準職能）
 - **參考專案結構**：`CJhangTW/coffee-path`（`docs/` + `site/` + `tests/` + `README.md` 純前端靜態網站規範）
 - **設計系統基準**：`design-system/wealth-transfer-advisory/MASTER.md`（`ui-ux-pro-max` Legal Services — Trust & Authority + Minimalism，對齊 `uupm.cc/demo/legal-services` 視覺節奏：深海軍藍 `#152A47`/`#1E3A5F`＋霧金 `#C8A23E`＋白／霧灰交錯置中襯線敘事版型）
 - **選定方案**：方案 2 — 雙引擎混合架構「本地 AI Agent（Codex / Claude Code 框架代理）證據管線 ＋ 前端確定性法稅沙盤」
@@ -27,7 +27,7 @@
 2. **AI 應用與技術完成度（20%）**：明確切割「本地 AI Agent（非結構化文件解析、脫敏、法源檢索與紅旗偵測）」與「前端確定性法稅規則引擎（零幻覺精準算稅）」。
 3. **問題與使用者需求（15%）**：以官方財富分布統計鎖定全台前 2%～10% 家庭，提供兩組 100% 台灣在地高共鳴案例（雙北退休家庭、傳產中小企業主家庭）。
 4. **驗證與實際價值（15%）**：提供自動化稅務規則驗算測試（`tests/`）、案件前後試算對比與法條可溯源稽核紀錄。
-5. **表達與團隊分工（15%）**：`docs/` 文件依比賽標準 5 角色由第 11 組（2 人小組）逐步確認留存紀錄，清楚對應各角色產出與貢獻。
+5. **表達與團隊分工（15%）**：`docs/` 文件依專案標準 5 職能由雙開發者逐步確認留存紀錄，清楚對應各面向產出與貢獻。
 6. **安全、資料與限制說明（10%）**：敏感個資文件留存於本機環境由本地 Agent 脫敏處理（不送公有雲公開網頁 API），網站與顧問端明確揭露 AI 限制、缺件偏差情境與非執業律師／會計師免責邊界。
 
 ---
@@ -156,14 +156,14 @@
 
 ### 7.1 本地 AI Agent 執行模型與專案目錄
 - **本地 Agent 執行方式**：設計為供 **Codex / Claude Code 等帶框架 AI Agent 直接代理執行**之工作流套件——透過 `AGENTS.md`、`agents/prompts/01..04.md` 與確定性檢核腳本 `agents/scripts/validate-and-publish.mjs`，依序將 `cases/<id>/01-raw-docs/` 產出之四階段結構化證據檢核無誤後匯出至 `site/data/`。
-- **角色留存文件協作方式**：`docs/01`～`docs/05` 依第 11 組（2 人小組）實際進度採**逐步互相確認、分段定稿**模式，不憑空一次批次生成。
+- **角色留存文件協作方式**：`docs/01`～`docs/05` 依雙開發者實際進度採**逐步互相確認、分段定稿**模式，不憑空一次批次生成。
 
 ```text
 Wealth_Transfer_Demo/
 ├── AGENTS.md                                  # 供 Codex / Claude Code 代理執行之規範總入口
 ├── README.md                                  # 專案總覽、本機執行、測試與部署說明
 ├── design-system/wealth-transfer-advisory/    # ui-ux-pro-max 產出之 Legal Services 設計系統
-├── docs/                                      # 第 11 組 5 角色文件留存（逐步確認定稿）
+├── docs/                                      # 雙開發者 5 職能文件留存（逐步確認定稿）
 │   ├── 00-市場研究與背景資料.md
 │   ├── 01-業務情境與產品需求.md ... 05-Demo展示與團隊分工紀錄.md
 │   └── superpowers/{specs,plans}/

@@ -20,7 +20,7 @@
 - 2026 (ROC 115) Taiwan Estate & Gift Tax constants: estate exemption `1333` (萬), spouse deduction `553`, adult child `56` each, funeral `138`, verified unpaid debt deducted in full (§17); brackets `<= 5621` at `10%`, `5621–11242` at `15%` (diff `281.05`), `> 11242` at `20%` (diff `843.15`); annual gift exemption `244` per donor.
 - 100% Taiwan-localized domain copy: zero foreign/U.S. jargon (no RSU, no IRS Form 706-NA).
 - Strict PII redaction: all sample names, IDs, parcel numbers, accounts, tax IDs, and policy numbers must be fictional and masked.
-- Incremental team documentation (`docs/01`–`docs/05`): Team 11 (2 members) co-authors `docs/01`–`docs/05` incrementally with confirmation; do not bulk-generate unconfirmed team role records.
+- Incremental team documentation (`docs/01`–`docs/05`): Both co-developers co-author `docs/01`–`docs/05` incrementally with confirmation; do not bulk-generate unconfirmed records.
 - Git commit convention: 所有 Git commit 訊息一律使用**繁體中文**。
 
 ## Review Focus
@@ -324,7 +324,7 @@ git commit -m "feat: 完成模組化三階段互動工作區與瀏覽器端自�
 
 ---
 
-### Task 7: Root `README.md`, End-to-End Verification & Team 11 Incremental `docs/01`–`docs/05` Checkpoints
+### Task 7: Root `README.md`, End-to-End Verification & Co-Developers Incremental `docs/01`–`docs/05` Checkpoints
 
 **Files:**
 - Create: `README.md`
@@ -351,6 +351,6 @@ git add README.md
 git commit -m "docs: 補齊專案總覽 README 並完成端到端驗算驗證"
 ```
 
-- [ ] **Step 4: Team 11 Incremental `docs/01`–`docs/05` Checkpoints (Human-in-the-Loop)**
+- [ ] **Step 4: Co-Developers Incremental `docs/01`–`docs/05` Checkpoints (Human-in-the-Loop)**
 
-After completing and reviewing the live site, interactively co-author and confirm `docs/01` through `docs/05` one document at a time with Team 11 (2 members) so every role record, test evidence, and pitch script reflects verified facts without hallucination.
+After completing and reviewing the live site, interactively co-author and confirm `docs/01` through `docs/05` one document at a time with both co-developers so every role record, test evidence, and pitch script reflects verified facts without hallucination.
