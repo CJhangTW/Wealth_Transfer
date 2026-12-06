@@ -1,0 +1,29 @@
+{
+  "caseId": "case-a-taipei-retiree",
+  "extractedAt": "2026-12-06",
+  "marketTotalWan": 6800,
+  "spouseMaritalWan": 600,
+  "adultChildren": 2,
+  "hasPolicySwitch": true,
+  "hasCompanySwitch": false,
+  "assets": [
+    { "id": "a1", "name": "台北大安區自住公寓", "category": "real_estate", "marketWan": 3200, "taxWan": 1150, "marital": true, "liquidStock": false, "sourceDocId": "doc-a02" },
+    { "id": "a2", "name": "新北板橋收租老屋", "category": "real_estate", "marketWan": 1400, "taxWan": 550, "marital": true, "liquidStock": false, "sourceDocId": "doc-a03" },
+    { "id": "a3", "name": "台股與高股息 ETF", "category": "stock", "marketWan": 1300, "taxWan": 1300, "marital": true, "liquidStock": true, "sourceDocId": "doc-a04" },
+    { "id": "a4", "name": "銀行活期與定存（3 家銀行）", "category": "cash", "marketWan": 200, "taxWan": 200, "marital": true, "liquidStock": false, "sourceDocId": "doc-a05" },
+    { "id": "a5", "name": "高齡一次躉繳終身壽險（實質課稅風險）", "category": "insurance_risk", "marketWan": 700, "taxWan": 700, "marital": true, "liquidStock": false, "sourceDocId": "doc-a06" },
+    { "id": "a6", "name": "前年匯給長子頭期款（2 年內贈與併計）", "category": "gift_2yr", "marketWan": 0, "taxWan": 300, "marital": false, "liquidStock": false, "sourceDocId": "doc-a07" }
+  ],
+  "debts": [],
+  "heirs": [
+    { "id": "spouse", "label": "配偶（林太太）", "initialWan": 1300, "advisorWan": 2400 },
+    { "id": "son", "label": "長子（林先生）", "initialWan": 4600, "advisorWan": 2600 },
+    { "id": "daughter", "label": "次女（林小姐）", "initialWan": 900, "advisorWan": 1800 }
+  ],
+  "piiRedactionLog": [
+    { "doc": "全戶戶籍謄本", "field": "身分證字號", "rawPattern": "10 碼自然人字號", "masked": "A123***789", "action": "本機遮罩寫入" },
+    { "doc": "銀行存款餘額證明", "field": "完整銀行帳號", "rawPattern": "14 碼銀行帳號", "masked": "004-****-8901", "action": "本機遮罩寫入" },
+    { "doc": "土地建物謄本", "field": "完整門牌與地建號", "rawPattern": "完整地號門牌", "masked": "仁愛段ＯＯ小段 03**-00**", "action": "區域去識別化" },
+    { "doc": "終身壽險保單", "field": "完整保單號碼", "rawPattern": "12 碼保單編號", "masked": "POL-****-9821", "action": "本機遮罩寫入" }
+  ]
+}

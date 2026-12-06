@@ -1,0 +1,75 @@
+{
+  "id": "case-a-taipei-retiree",
+  "shortLabel": "案例 A｜雙北退休家庭",
+  "amountLabel": "6,800 萬",
+  "tagLabel": "全台前 5%～8%",
+  "title": "林氏雙北退休家庭：房子很貴、現金不夠繳稅與高齡保單紅旗",
+  "familyDesc": "林先生（66 歲退休）＋ 林太太（63 歲，婚後存款 600 萬）＋ 長子（36 歲）＋ 次女（33 歲）",
+  "documents": [
+    {
+      "id": "doc-a01",
+      "category": "身分與親屬",
+      "name": "全戶戶籍謄本（含詳細記事）",
+      "file": "doc-a01-household.txt",
+      "toggleable": false,
+      "summary": "確認適用法定財產制、配偶與兩名成年子女繼承順位。"
+    },
+    {
+      "id": "doc-a02",
+      "category": "不動產",
+      "name": "台北大安區自住房｜謄本與房屋稅籍",
+      "file": "doc-a02-daan-condo.txt",
+      "toggleable": false,
+      "summary": "周邊實價市價約 3,200 萬；土地公告現值＋房屋評定價格 1,150 萬（無房貸）。"
+    },
+    {
+      "id": "doc-a03",
+      "category": "不動產",
+      "name": "新北板橋收租老屋｜土地建物謄本",
+      "file": "doc-a03-banqiao-rental.txt",
+      "toggleable": false,
+      "summary": "周邊實價市價約 1,400 萬；土地公告現值＋房屋評定價格 550 萬（無房貸）。"
+    },
+    {
+      "id": "doc-a04",
+      "category": "金融投資",
+      "name": "台灣集保證券庫存餘額表",
+      "file": "doc-a04-tw-stocks.txt",
+      "toggleable": false,
+      "summary": "0050、金融股與高股息 ETF，評價基準日收盤市值 1,300 萬。"
+    },
+    {
+      "id": "doc-a05",
+      "category": "現金存款",
+      "name": "銀行活期與定存餘額證明（3 家銀行）",
+      "file": "doc-a05-bank-cash.txt",
+      "toggleable": false,
+      "summary": "個人活定存合計僅 200 萬（發生繼承時帳戶凍結，現金稅源不足）。"
+    },
+    {
+      "id": "doc-a06",
+      "category": "人身保險",
+      "name": "高齡一次躉繳終身壽險保單摘要",
+      "file": "doc-a06-life-policy.txt",
+      "toggleable": false,
+      "summary": "64 歲一次繳 690 萬、身故保額 700 萬，踩中財政部實質課稅紅旗。"
+    },
+    {
+      "id": "doc-a07",
+      "category": "資金往來",
+      "name": "近 2 年大額匯款紀錄（長子購屋 300 萬）",
+      "file": "doc-a07-2yr-remittance.txt",
+      "toggleable": true,
+      "missingImpact": "漏交此份資金往來紀錄將少計「死亡前 2 年贈與 300 萬」，導致低估遺產稅 30 萬元，未來面臨國稅局補稅與裁罰風險。",
+      "summary": "前年分兩筆匯給長子購屋頭期款與裝潢合計 300 萬，依法須併入遺產計算。"
+    },
+    {
+      "id": "doc-a08",
+      "category": "分配意願",
+      "name": "長輩口頭分配意願備忘錄",
+      "file": "doc-a08-will-draft.txt",
+      "toggleable": false,
+      "summary": "原意將兩間房（市價 4,600 萬）全留長子，次女僅分現金與保單（900 萬），低於法定特留分。"
+    }
+  ]
+}

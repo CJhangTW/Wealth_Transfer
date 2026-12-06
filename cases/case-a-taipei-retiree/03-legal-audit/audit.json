@@ -1,0 +1,30 @@
+{
+  "caseId": "case-a-taipei-retiree",
+  "auditedAt": "2026-12-06",
+  "redFlags": [
+    {
+      "level": "danger",
+      "title": "繳稅現金不足（預估稅額 206.4 萬 vs 現金 200 萬）",
+      "detail": "兩筆不動產佔總市價高達 67.6%，繼承發生時銀行帳戶立即凍結，家屬將面臨籌措現金完稅的流動性壓力。",
+      "sources": ["tw-egta-art12-1", "tw-egta-art10"]
+    },
+    {
+      "level": "danger",
+      "title": "64 歲一次躉繳壽險踩中「實質課稅」併計紅旗",
+      "detail": "一次繳納 690 萬換取 700 萬身故保額，缺乏保障槓桿，極高機率遭國稅局依實質課稅原則併入遺產總額課稅。",
+      "sources": ["tw-mof-substance-tax", "tw-egta-art16-9"]
+    },
+    {
+      "level": "warn",
+      "title": "前年匯給長子之 300 萬購屋款依法併入遺產",
+      "detail": "實務常誤認匯出即脫離遺產範圍，依遺贈稅法第 15 條死亡前 2 年贈與配偶及子女之財產仍須加回遺產課稅。",
+      "sources": ["tw-egta-art15"]
+    },
+    {
+      "level": "danger",
+      "title": "兩間房全留長子，侵害次女民法「特留分」底線",
+      "detail": "次女僅分 900 萬（佔總市價 13.2%），低於法定特留分底線 16.67%（1,133.3 萬），具扣減訴訟與不動產共有僵局風險。",
+      "sources": ["tw-civil-art1144", "tw-civil-art1223"]
+    }
+  ]
+}

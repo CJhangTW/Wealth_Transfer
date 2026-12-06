@@ -1,0 +1,136 @@
+{
+  "version": "2026-ROC115-v1",
+  "updatedAt": "2026-12-06",
+  "sources": {
+    "tw-egta-art10": {
+      "id": "tw-egta-art10",
+      "jurisdiction": "TW",
+      "statute": "遺產及贈與稅法",
+      "article": "第 10 條",
+      "title": "遺產價值之計算基準（土地公告現值、房屋評定價格、公司淨值）",
+      "effectiveYear": "現行有效（115 年適用）",
+      "summary": "遺產及贈與財產價值之計算，以被繼承人死亡時或贈與人贈與時之時價為準。土地以公告土地現值或評定標準價格為準；房屋以評定標準價格為準；上市櫃有價證券以當日收盤價計算；未上市櫃公司股份以公司資產淨值估定。",
+      "officialUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0340072&flno=10"
+    },
+    "tw-egta-art12-1": {
+      "id": "tw-egta-art12-1",
+      "jurisdiction": "TW",
+      "statute": "遺產及贈與稅法",
+      "article": "第 12 條之 1 與財政部 115 年公告",
+      "title": "2026 年（民國 115 年）遺產稅免稅額、扣除額與 10%/15%/20% 級距",
+      "effectiveYear": "115 年（2026）適用",
+      "summary": "115 年發生之繼承案件：遺產稅免稅額 1,333 萬元；配偶扣除額 553 萬元、成年直系血親卑親屬每人 56 萬元、喪葬費扣除額 138 萬元。遺產淨額 5,621 萬元以下課 10%；超過 5,621 萬至 1 億 1,242 萬元課 15%（累進差額 281.05 萬元）；超過 1 億 1,242 萬元課 20%（累進差額 843.15 萬元）。",
+      "officialUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0340072&flno=12-1"
+    },
+    "tw-egta-art15": {
+      "id": "tw-egta-art15",
+      "jurisdiction": "TW",
+      "statute": "遺產及贈與稅法",
+      "article": "第 15 條",
+      "title": "死亡前二年內贈與配偶及子女之財產，視為遺產併入課稅",
+      "effectiveYear": "現行有效",
+      "summary": "被繼承人死亡前二年內贈與配偶、民法第 1138 條及第 1140 條規定之各順序繼承人，以及上述各順序繼承人之配偶之財產，應於被繼承人死亡時視為被繼承人之遺產，併入遺產總額依法徵稅。",
+      "officialUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0340072&flno=15"
+    },
+    "tw-egta-art16-9": {
+      "id": "tw-egta-art16-9",
+      "jurisdiction": "TW",
+      "statute": "遺產及贈與稅法",
+      "article": "第 16 條第 9 款",
+      "title": "約定於被繼承人死亡時給付指定受益人之人壽保險金額不計入遺產",
+      "effectiveYear": "現行有效",
+      "summary": "約定於被繼承人死亡時，給付其所指定受益人之人壽保險金額、軍、公教人員、勞工或農民保險之保險金額及互助金，原則上不計入遺產總額。",
+      "officialUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0340072&flno=16"
+    },
+    "tw-mof-substance-tax": {
+      "id": "tw-mof-substance-tax",
+      "jurisdiction": "TW",
+      "statute": "遺產及贈與稅法第 16 條第 9 款及財政部實質課稅態樣",
+      "article": "保單實質課稅八大特徵",
+      "title": "高齡、重病、躉繳、鉅額投保之人壽保險可能併入遺產課稅",
+      "effectiveYear": "現行實務基準",
+      "summary": "雖依遺贈稅法第 16 條第 9 款指定受益人壽險原則免計遺產，但若符合重病投保、高齡投保、短期投保、躉繳投保、鉅額投保、舉債投保、密集投保或保險給付相當於已繳保險費等特徵，稽徵機關得依實質課稅原則併入遺產課稅。",
+      "officialUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0340072&flno=16"
+    },
+    "tw-egta-art17": {
+      "id": "tw-egta-art17",
+      "jurisdiction": "TW",
+      "statute": "遺產及贈與稅法",
+      "article": "第 17 條第 1 項第 9 款",
+      "title": "被繼承人死亡前未償債務具確實證明者，得自遺產總額扣除",
+      "effectiveYear": "現行有效",
+      "summary": "被繼承人死亡前，未償之債務，具有確實之證明者（例如銀行核發之房屋貸款或廠房土地抵押借款餘額證明書），應自遺產總額中扣除，免徵遺產稅。",
+      "officialUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0340072&flno=17"
+    },
+    "tw-egta-art17-1": {
+      "id": "tw-egta-art17-1",
+      "jurisdiction": "TW",
+      "statute": "遺產及贈與稅法",
+      "article": "第 17 條之 1",
+      "title": "配偶行使剩餘財產差額分配請求權之遺產稅扣除與期限義務",
+      "effectiveYear": "現行有效",
+      "summary": "被繼承人之配偶依民法第 1030 條之 1 規定主張配偶剩餘財產差額分配請求權者，納稅義務人得向稽徵機關申報自遺產總額中扣除；惟未於稽徵機關核發稅款繳清證明書或免稅證明書之日起一年內給付該請求權金額之財產予配偶者，稽徵機關應就未給付部分追繳應納稅賦。",
+      "officialUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0340072&flno=17-1"
+    },
+    "tw-egta-art22": {
+      "id": "tw-egta-art22",
+      "jurisdiction": "TW",
+      "statute": "遺產及贈與稅法",
+      "article": "第 22 條",
+      "title": "贈與稅每人每年免稅額 244 萬元",
+      "effectiveYear": "115 年（2026）適用",
+      "summary": "贈與稅納稅義務人，每年得自贈與總額中減除免稅額新臺幣 244 萬元（依贈與人年度累計計算）。提早啟動分年移轉可穩健縮小未來遺產稅基。",
+      "officialUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0340072&flno=22"
+    },
+    "tw-civil-art1030-1": {
+      "id": "tw-civil-art1030-1",
+      "jurisdiction": "TW",
+      "statute": "民法",
+      "article": "第 1030 條之 1",
+      "title": "法定財產制消滅時之配偶剩餘財產差額分配請求權",
+      "effectiveYear": "現行有效",
+      "summary": "法定財產制關係消滅時，夫或妻現存之婚後財產，扣除婚姻關係存續所負債務後，如有剩餘，其雙方剩餘財產之差額應平均分配；但因繼承或其他無償取得之財產及慰撫金不在此限。",
+      "officialUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=1030-1"
+    },
+    "tw-civil-art1144": {
+      "id": "tw-civil-art1144",
+      "jurisdiction": "TW",
+      "statute": "民法",
+      "article": "第 1144 條",
+      "title": "配偶之法定應繼分",
+      "effectiveYear": "現行有效",
+      "summary": "配偶有相互繼承遺產之權；與民法第 1138 條所定第一順序直系血親卑親屬同為繼承時，其應繼分與他繼承人平均。",
+      "officialUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=1144"
+    },
+    "tw-civil-art1223": {
+      "id": "tw-civil-art1223",
+      "jurisdiction": "TW",
+      "statute": "民法",
+      "article": "第 1223 條",
+      "title": "繼承人之特留分最低保障",
+      "effectiveYear": "現行有效",
+      "summary": "直系血親卑親屬與配偶之特留分，為其應繼分之二分之一。遺囑分配若低於特留分底線，受侵害之繼承人得依法行使特留分扣減權。",
+      "officialUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=1223"
+    },
+    "tw-company-closed": {
+      "id": "tw-company-closed",
+      "jurisdiction": "TW",
+      "statute": "公司法",
+      "article": "第 356 條之 1 起（閉鎖性股份有限公司專節）",
+      "title": "閉鎖性公司股份轉讓限制與複數表決權特別股",
+      "effectiveYear": "現行有效",
+      "summary": "中小企業可透過閉鎖性股份有限公司於章程載明股份轉讓之限制，並發行複數表決權特別股或特定事項否決權特別股，達成「分家不離業」、防止家族股權外流之治理目標。",
+      "officialUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=J0080001&flno=356-1"
+    },
+    "tw-trust-act": {
+      "id": "tw-trust-act",
+      "jurisdiction": "TW",
+      "statute": "信託法",
+      "article": "第 1 條、第 2 條（契約信託與遺囑信託）",
+      "title": "財產移轉與專款專用管理之信託架構",
+      "effectiveYear": "現行有效",
+      "summary": "委託人將財產權移轉或為其他處分，使受託人依信託本旨，為受益人之利益或特定之目的管理或處分信託財產，可透過生前契約信託或遺囑信託防止資產遭到揮霍、共有僵局或經營權分散。",
+      "officialUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0020024&flno=1"
+    }
+  }
+}

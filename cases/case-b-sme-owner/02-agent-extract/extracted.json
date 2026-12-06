@@ -1,0 +1,28 @@
+{
+  "caseId": "case-b-sme-owner",
+  "extractedAt": "2026-12-06",
+  "marketTotalWan": 9800,
+  "spouseMaritalWan": 1000,
+  "adultChildren": 2,
+  "hasPolicySwitch": false,
+  "hasCompanySwitch": true,
+  "assets": [
+    { "id": "b1", "name": "家族未上市公司股權（70%）", "category": "company_equity", "marketWan": 4200, "taxWan": 4200, "marital": true, "liquidStock": false, "sourceDocId": "doc-b02" },
+    { "id": "b2", "name": "自住透天與工業區廠房土地", "category": "real_estate", "marketWan": 3800, "taxWan": 1900, "marital": true, "liquidStock": false, "sourceDocId": "doc-b03" },
+    { "id": "b3", "name": "上市台股投資部位", "category": "stock", "marketWan": 1200, "taxWan": 1200, "marital": true, "liquidStock": true, "sourceDocId": "doc-b04" },
+    { "id": "b4", "name": "銀行活存與定存", "category": "cash", "marketWan": 600, "taxWan": 600, "marital": true, "liquidStock": false, "sourceDocId": "doc-b05" }
+  ],
+  "debts": [
+    { "id": "d1", "name": "廠房土地銀行抵押借款", "amountWan": 500, "sourceDocId": "doc-b06" }
+  ],
+  "heirs": [
+    { "id": "spouse", "label": "配偶（陳太太）", "initialWan": 1900, "advisorWan": 2300 },
+    { "id": "son", "label": "接班長子", "initialWan": 6200, "advisorWan": 5000 },
+    { "id": "daughter", "label": "未進公司次女", "initialWan": 1200, "advisorWan": 2000 }
+  ],
+  "piiRedactionLog": [
+    { "doc": "全戶戶籍謄本", "field": "身分證字號", "rawPattern": "10 碼自然人字號", "masked": "B120***412", "action": "本機遮罩寫入" },
+    { "doc": "未上市公司財報", "field": "公司統編與全稱", "rawPattern": "8 碼統一編號", "masked": "ＯＯ精密工業（28**-****）", "action": "本機遮罩寫入" },
+    { "doc": "銀行借款證明", "field": "完整授信帳號", "rawPattern": "14 碼授信帳號", "masked": "006-****-4410", "action": "本機遮罩寫入" }
+  ]
+}
