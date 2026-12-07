@@ -14,7 +14,9 @@ function defaultSandbox() {
     annualGiftYears: 0,
     restructurePolicy: false,
     enableClosedCompany: false,
-    enableAdvisorAllocation: false
+    enableAdvisorAllocation: false,
+    allocationMode: null,
+    customShares: null
   };
 }
 
@@ -123,9 +125,11 @@ export function createStore({
           : Math.max(0, Math.min(5, Number(caseData && caseData.adultChildren) || 2));
 
       const next = { ...current };
+      let structureChanged = false;
       if (key === 'hasSpouse') {
         const wantSpouse = Boolean(value);
         if (!wantSpouse && baseChildren === 0) return;
+        structureChanged = wantSpouse !== baseHasSpouse;
         next.hasSpouse = wantSpouse;
         if (!wantSpouse) {
           const sb = state.sandboxByCase[state.activeCaseId] || defaultSandbox();
@@ -133,11 +137,22 @@ export function createStore({
         }
       } else if (key === 'adultChildren') {
         const minChildren = baseHasSpouse ? 0 : 1;
-        next.adultChildren = Math.max(minChildren, Math.min(5, Math.round(Number(value) || 0)));
+        const clamped = Math.max(minChildren, Math.min(5, Math.round(Number(value) || 0)));
+        structureChanged = clamped !== baseChildren;
+        next.adultChildren = clamped;
       } else if (key === 'spouseMaritalWan') {
         next.spouseMaritalWan = Math.max(0, Math.min(5000, Math.round(Number(value) || 0)));
       } else {
         return;
+      }
+
+      if (structureChanged) {
+        const sb = state.sandboxByCase[state.activeCaseId] || defaultSandbox();
+        state.sandboxByCase[state.activeCaseId] = {
+          ...sb,
+          customShares: null,
+          allocationMode: sb.allocationMode === 'custom' ? 'initial' : sb.allocationMode
+        };
       }
 
       state.familyByCase[state.activeCaseId] = next;
@@ -149,7 +164,33 @@ export function createStore({
     },
     setSandboxOption(key, value) {
       const current = state.sandboxByCase[state.activeCaseId] || defaultSandbox();
-      state.sandboxByCase[state.activeCaseId] = { ...current, [key]: value };
+      const next = { ...current, [key]: value };
+      if (key === 'enableAdvisorAllocation') {
+        next.allocationMode = value ? 'advisor' : 'initial';
+        next.customShares = null;
+      }
+      state.sandboxByCase[state.activeCaseId] = next;
+      notify();
+    },
+    setAllocationMode(mode) {
+      if (!['initial', 'advisor', 'statutory'].includes(mode)) return;
+      const current = state.sandboxByCase[state.activeCaseId] || defaultSandbox();
+      state.sandboxByCase[state.activeCaseId] = {
+        ...current,
+        allocationMode: mode,
+        enableAdvisorAllocation: mode === 'advisor',
+        customShares: null
+      };
+      notify();
+    },
+    setCustomShares(sharesMap) {
+      const current = state.sandboxByCase[state.activeCaseId] || defaultSandbox();
+      state.sandboxByCase[state.activeCaseId] = {
+        ...current,
+        allocationMode: 'custom',
+        enableAdvisorAllocation: false,
+        customShares: { ...(sharesMap || {}) }
+      };
       notify();
     },
     applyAdvisorPreset(caseData) {
@@ -165,7 +206,9 @@ export function createStore({
         annualGiftYears: 3,
         restructurePolicy: Boolean(caseData && caseData.hasPolicySwitch),
         enableClosedCompany: Boolean(caseData && caseData.hasCompanySwitch),
-        enableAdvisorAllocation: true
+        enableAdvisorAllocation: true,
+        allocationMode: 'advisor',
+        customShares: null
       };
       notify();
     },

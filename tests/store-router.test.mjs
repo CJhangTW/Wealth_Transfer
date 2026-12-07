@@ -6,7 +6,7 @@ import { createStore, getSafeStorage } from '../site/js/core/store.js';
 import { parseStageHash } from '../site/js/core/router.js';
 import { resolveCitationPayload } from '../site/js/ui/citation-drawer.js';
 import { escapeHtml } from '../site/js/ui/icons.js';
-import { canPatchSandboxInPlace } from '../site/js/features/advisor-sandbox.js';
+import { canPatchSandboxInPlace, canPatchReservedHeirsInPlace } from '../site/js/features/advisor-sandbox.js';
 
 const LEGAL_SOURCES = JSON.parse(
   fs.readFileSync(path.join(process.cwd(), 'site', 'data', 'legal-sources.json'), 'utf8')
@@ -119,4 +119,11 @@ test('Ticket 02: store family parameter guardrails, per-case isolation, and rese
   assert.deepEqual(store.getActiveMissingDocs(), []);
   assert.deepEqual(store.getActiveFamilyOverrides(), {});
   assert.equal(store.getActiveSandboxOptions().enableSpouseClaim, false);
+});
+
+test('Ticket 03: canPatchReservedHeirsInPlace preserves heir slider DOM when heir signature matches', () => {
+  const sameCard = { dataset: { heirSig: 'spouse,son,daughter|ok|haschild' }, querySelector: () => ({}) };
+  const changedCard = { dataset: { heirSig: 'spouse,son,daughter,child3|ok|haschild' }, querySelector: () => ({}) };
+  assert.equal(canPatchReservedHeirsInPlace(sameCard, 'spouse,son,daughter|ok|haschild'), true);
+  assert.equal(canPatchReservedHeirsInPlace(changedCard, 'spouse,son,daughter|ok|haschild'), false);
 });

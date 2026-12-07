@@ -1,18 +1,33 @@
 import { resolveFamilyContext } from './tax-engine.js';
 
-export function buildDispatchChecklist(caseData, options = {}, familyOverrides = null) {
+export function buildDispatchChecklist(caseData, options = {}, familyOverrides = null, reservedResult = null) {
   const opts = options || {};
   const family = resolveFamilyContext(caseData, familyOverrides || opts.familyOverrides);
   const list = [];
 
-  if (opts.enableAdvisorAllocation) {
+  const needLawyer =
+    Boolean(opts.enableAdvisorAllocation) ||
+    opts.allocationMode === 'advisor' ||
+    opts.allocationMode === 'custom' ||
+    Boolean(reservedResult && reservedResult.violated) ||
+    family.noChildrenWithSpouse;
+
+  if (needLawyer) {
+    let lawyerTask;
+    if (reservedResult && reservedResult.violated) {
+      lawyerTask = `【特留分侵害預警】調整分配比例並撰擬符合民法特留分之公證遺囑（目前有 ${reservedResult.violatedCount || 1} 位繼承人低於底線）`;
+    } else if (family.noChildrenWithSpouse) {
+      lawyerTask = '排查民法 §1138 第二、三順位（父母／兄弟姊妹）特留分並撰擬公證遺囑與安養信託';
+    } else {
+      lawyerTask =
+        '撰擬符合民法特留分之公證遺囑' +
+        (opts.enableClosedCompany ? '與家族股權信託契約' : '與不動產分割協議');
+    }
     list.push({
       party: 'lawyer',
       partyLabel: '合作執業律師',
       priority: 'P0',
-      task:
-        '撰擬符合民法特留分之公證遺囑' +
-        (opts.enableClosedCompany ? '與家族股權信託契約' : '與不動產分割協議'),
+      task: lawyerTask,
       sourceIds: ['tw-civil-art1223', 'tw-trust-act']
     });
   }

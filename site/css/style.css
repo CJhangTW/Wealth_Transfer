@@ -630,9 +630,34 @@ input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--gold-ink
 .kpi-box.ok .val { color: var(--ok); }
 
 .share-track { height: 9px; background: #E5ECF3; border-radius: 999px; position: relative; overflow: hidden; margin: 6px 0; }
-.share-fill { height: 100%; background: var(--navy); border-radius: 999px; transition: width 220ms ease; }
+.share-fill { height: 100%; background: var(--navy); border-radius: 999px; transition: width 160ms ease; }
 .share-fill.danger { background: var(--danger); }
 .share-floor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--gold); }
+
+.alloc-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.alloc-mode-btn {
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg-white);
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+.alloc-mode-btn:hover { border-color: var(--navy); color: var(--navy); }
+.alloc-mode-btn.active { background: var(--navy); border-color: var(--navy); color: #FFFFFF; }
+.heir-row { margin-bottom: 14px; }
+.heir-slider { margin-top: 2px; height: 22px; accent-color: var(--navy); }
 
 /* Roles */
 .roles-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }

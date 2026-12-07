@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { calcTaiwanEstateTax } from '../site/js/domain/tax-rules-2026.js';
 import { calculateEstateScenario } from '../site/js/domain/tax-engine.js';
-import { evaluateReservedShares } from '../site/js/domain/reserved-share.js';
+import { evaluateReservedShares, rebalanceCustomShares } from '../site/js/domain/reserved-share.js';
 import { buildDispatchChecklist } from '../site/js/domain/dispatch-plan.js';
 
 const ROOT = process.cwd();
@@ -201,4 +201,56 @@ test('Ticket 02: family parameter overrides (children 0..5, no spouse, spouse ma
 
   const noSpouseDispatch = buildDispatchChecklist(CASE_A, { enableSpouseClaim: true }, { hasSpouse: false });
   assert.equal(noSpouseDispatch.some(d => d.party === 'cpa'), false);
+});
+
+test('Ticket 03: dynamic heirs, 0-child/no-spouse reserved shares, linked 100% rebalancing, and lawyer dispatch linkage', () => {
+  // 3 children + spouse => 4 heirs => floor 12.5%
+  const fourHeirsInit = evaluateReservedShares(CASE_A, { allocationMode: 'initial' }, [], {
+    hasSpouse: true,
+    adultChildren: 3
+  });
+  assert.equal(fourHeirsInit.heirs.length, 4);
+  assert.equal(fourHeirsInit.floorPct, 12.5);
+  assert.equal(fourHeirsInit.violated, true);
+
+  // Advisor mode with 4 heirs guarantees all compliant
+  const fourHeirsAdvisor = evaluateReservedShares(CASE_A, { allocationMode: 'advisor' }, [], {
+    hasSpouse: true,
+    adultChildren: 3
+  });
+  assert.equal(fourHeirsAdvisor.heirs.length, 4);
+  assert.equal(fourHeirsAdvisor.violated, false);
+
+  // No spouse + 2 children => 2 heirs => floor 25%
+  const noSpouseTwoKids = evaluateReservedShares(CASE_A, { allocationMode: 'initial' }, [], {
+    hasSpouse: false,
+    adultChildren: 2
+  });
+  assert.equal(noSpouseTwoKids.heirs.length, 2);
+  assert.equal(noSpouseTwoKids.floorPct, 25);
+  assert.equal(noSpouseTwoKids.violated, true);
+
+  // Spouse + 0 children => sole spouse => floor 50%, 100% share
+  const zeroKids = evaluateReservedShares(CASE_A, {}, [], { hasSpouse: true, adultChildren: 0 });
+  assert.equal(zeroKids.heirs.length, 1);
+  assert.equal(zeroKids.floorPct, 50);
+  assert.equal(zeroKids.noChildrenWithSpouse, true);
+  assert.equal(zeroKids.violated, false);
+
+  // Linked auto-balancing always sums to 100
+  const balanced = rebalanceCustomShares({ spouse: 34, son: 33, daughter: 33 }, 'son', 80, [
+    'spouse',
+    'son',
+    'daughter'
+  ]);
+  const totalPct = Math.round((balanced.spouse + balanced.son + balanced.daughter) * 100) / 100;
+  assert.equal(totalPct, 100);
+  assert.equal(balanced.son, 80);
+
+  const customEval = evaluateReservedShares(CASE_A, { allocationMode: 'custom', customShares: balanced }, []);
+  assert.equal(customEval.violated, true);
+
+  const violatedDispatch = buildDispatchChecklist(CASE_A, { allocationMode: 'custom' }, {}, customEval);
+  const lawyer = violatedDispatch.find(d => d.party === 'lawyer');
+  assert.ok(lawyer && lawyer.task.includes('特留分侵害預警'));
 });

@@ -1,6 +1,6 @@
 import { ICONS, fmtWan, escapeHtml } from '../ui/icons.js';
 import { calculateEstateScenario } from '../domain/tax-engine.js';
-import { evaluateReservedShares } from '../domain/reserved-share.js';
+import { evaluateReservedShares, rebalanceCustomShares } from '../domain/reserved-share.js';
 import { buildDispatchChecklist } from '../domain/dispatch-plan.js';
 import { round2 } from '../domain/tax-rules-2026.js';
 
@@ -11,6 +11,21 @@ export function canPatchSandboxInPlace(container, caseId) {
       container.dataset.sandboxCase === caseId &&
       container.querySelector('#sandboxResultsCol')
   );
+}
+
+export function canPatchReservedHeirsInPlace(reservedCard, heirSig) {
+  return Boolean(
+    reservedCard &&
+      reservedCard.dataset &&
+      reservedCard.dataset.heirSig === heirSig &&
+      reservedCard.querySelector('#reservedHeirsList')
+  );
+}
+
+function getHeirSig(reserved) {
+  return `${reserved.heirs.map(h => h.id).join(',')}|${reserved.missingIntentDoc ? 'miss' : 'ok'}|${
+    reserved.noChildrenWithSpouse ? 'nochild' : 'haschild'
+  }`;
 }
 
 function renderMissingBannerHtml({ activeCase, complete, reported, missingDocDelta, missingDocs }) {
@@ -59,7 +74,7 @@ function renderDispatchHtml(dispatch) {
     .join('');
 }
 
-function renderResultsColHtml({ activeCase, baseline, complete, display, missingDocDelta, reserved, savedWan, formulaOpen = true }) {
+function renderTaxCardInnerHtml({ activeCase, baseline, complete, display, missingDocDelta, savedWan, formulaOpen = true }) {
   const totalDocs = (activeCase.documents || []).length;
   const submitted = totalDocs - (missingDocDelta.missingCount || 0);
   const isMissing = missingDocDelta.hasMissingDocs;
@@ -71,81 +86,203 @@ function renderResultsColHtml({ activeCase, baseline, complete, display, missing
     : `可用現金稅源 ${fmtWan(display.availableCashWan)} 萬`;
 
   return `
-    <div class="panel" style="margin-bottom:20px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-        <h3 style="margin:0;font-size:21px;color:var(--navy-deep);">即時確定性算稅總覽</h3>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          ${isMissing ? `<span class="badge badge-danger">依手上 ${submitted}/${totalDocs} 份試算</span>` : ''}
-          <span class="badge badge-gold">邊際稅率 ${display.rateLabel}</span>
-        </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+      <h3 style="margin:0;font-size:21px;color:var(--navy-deep);">即時確定性算稅總覽</h3>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        ${isMissing ? `<span class="badge badge-danger">依手上 ${submitted}/${totalDocs} 份試算</span>` : ''}
+        <span class="badge badge-gold">邊際稅率 ${display.rateLabel}</span>
       </div>
-
-      <div class="kpi-pair">
-        <div class="kpi-box ${isMissing ? 'danger' : display.taxWan < baseline.taxWan ? 'ok' : 'danger'}">
-          <div style="font-size:12.5px;font-weight:700;color:var(--ink-muted);">${isMissing ? '預估 115 年遺產稅（手上文件）' : '預估 115 年台灣遺產稅'}</div>
-          <div class="val num">${fmtWan(display.taxWan)} 萬</div>
-          <div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">${taxSub}</div>
-        </div>
-        <div class="kpi-box ${display.liquidityGapWan > 0 ? 'danger' : 'ok'}">
-          <div style="font-size:12.5px;font-weight:700;color:var(--ink-muted);">${isMissing ? '繳稅現金流動性（手上文件）' : '繳稅現金流動性'}</div>
-          <div class="val num">${display.liquidityGapWan > 0 ? '缺 ' + fmtWan(display.liquidityGapWan) + ' 萬' : '現金充足'}</div>
-          <div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">${cashSub}</div>
-        </div>
-      </div>
-
-      <details id="formulaDetails" ${formulaOpen ? 'open' : ''}>
-        <summary>展開 115 年完整算稅公式明細（${isMissing ? '目前手上文件試算' : '供現場即時驗算'}）</summary>
-        <div class="table-wrap" style="margin-top:10px;"><table>
-          <tbody>
-            ${display.formulaSteps
-              .map(
-                s =>
-                  `<tr><td>${s.emphasis ? `<strong>${s.label}</strong>` : s.label}</td><td class="right num">${s.emphasis ? `<strong>${fmtWan(s.amountWan)} 萬</strong>` : `${fmtWan(s.amountWan)} 萬`}</td></tr>`
-              )
-              .join('')}
-          </tbody>
-        </table></div>
-      </details>
     </div>
 
-    <div class="panel" style="margin-bottom:18px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-        <h3 style="margin:0;font-size:19px;color:var(--navy-deep);">特留分合規檢核（市價淨值 ${fmtWan(reserved.marketNetWan)} 萬）</h3>
-        ${reserved.missingIntentDoc
-          ? `<span class="badge badge-gold">${ICONS.alert}缺分配意願・法定均分試算</span>`
-          : `<span class="badge ${reserved.violated ? 'badge-danger' : 'badge-ok'}">${reserved.violated ? ICONS.alert + '侵害特留分' : ICONS.check + '符合民法底線'}</span>`
-        }
+    <div class="kpi-pair">
+      <div class="kpi-box ${isMissing ? 'danger' : display.taxWan < baseline.taxWan ? 'ok' : 'danger'}">
+        <div style="font-size:12.5px;font-weight:700;color:var(--ink-muted);">${isMissing ? '預估 115 年遺產稅（手上文件）' : '預估 115 年台灣遺產稅'}</div>
+        <div class="val num">${fmtWan(display.taxWan)} 萬</div>
+        <div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">${taxSub}</div>
       </div>
-      ${reserved.missingIntentDoc ? `
-        <div class="callout callout-gold" style="margin-bottom:12px;padding:10px 14px;font-size:13px;">
-          ${ICONS.alert}
-          <div><strong>特留分排查盲區：</strong>階段 1 已反選「分配意願書」，系統目前改依法定應繼分均分呈現，無法檢核長輩實際偏重分配是否侵害特留分。</div>
-        </div>
-      ` : ''}
-      <p style="font-size:13px;color:var(--ink-muted);margin-top:0;">金色垂直線為法定特留分底線（${fmtWan(reserved.floorPct)}% ＝ ${fmtWan(reserved.floorWan)} 萬元）：</p>
+      <div class="kpi-box ${display.liquidityGapWan > 0 ? 'danger' : 'ok'}">
+        <div style="font-size:12.5px;font-weight:700;color:var(--ink-muted);">${isMissing ? '繳稅現金流動性（手上文件）' : '繳稅現金流動性'}</div>
+        <div class="val num">${display.liquidityGapWan > 0 ? '缺 ' + fmtWan(display.liquidityGapWan) + ' 萬' : '現金充足'}</div>
+        <div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">${cashSub}</div>
+      </div>
+    </div>
+
+    <details id="formulaDetails" ${formulaOpen ? 'open' : ''}>
+      <summary>展開 115 年完整算稅公式明細（${isMissing ? '目前手上文件試算' : '供現場即時驗算'}）</summary>
+      <div class="table-wrap" style="margin-top:10px;"><table>
+        <tbody>
+          ${display.formulaSteps
+            .map(
+              s =>
+                `<tr><td>${s.emphasis ? `<strong>${s.label}</strong>` : s.label}</td><td class="right num">${s.emphasis ? `<strong>${fmtWan(s.amountWan)} 萬</strong>` : `${fmtWan(s.amountWan)} 萬`}</td></tr>`
+            )
+            .join('')}
+        </tbody>
+      </table></div>
+    </details>
+  `;
+}
+
+function renderReservedBadgeInner(reserved) {
+  if (reserved.missingIntentDoc) {
+    return `${ICONS.alert}缺分配意願・法定均分試算`;
+  }
+  return reserved.violated ? `${ICONS.alert}侵害特留分` : `${ICONS.check}符合民法底線`;
+}
+
+function getReservedBadgeClass(reserved) {
+  if (reserved.missingIntentDoc) return 'badge badge-gold';
+  return `badge ${reserved.violated ? 'badge-danger' : 'badge-ok'}`;
+}
+
+function renderReservedCardInnerHtml(reserved) {
+  const canDrag = !reserved.missingIntentDoc && reserved.heirs.length > 1;
+  const activeMode = reserved.allocationSource;
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+      <h3 id="reservedTitle" style="margin:0;font-size:19px;color:var(--navy-deep);">特留分合規檢核（市價淨值 ${fmtWan(reserved.marketNetWan)} 萬）</h3>
+      <span id="reservedBadge" class="${getReservedBadgeClass(reserved)}">${renderReservedBadgeInner(reserved)}</span>
+    </div>
+
+    ${!reserved.missingIntentDoc ? `
+      <div class="alloc-mode-bar" role="group" aria-label="遺產分配方案模式">
+        <button type="button" class="alloc-mode-btn ${activeMode === 'initial' ? 'active' : ''}" data-alloc-mode="initial">長輩原意</button>
+        <button type="button" class="alloc-mode-btn ${activeMode === 'advisor' ? 'active' : ''}" data-alloc-mode="advisor">顧問合規方案</button>
+        <button type="button" class="alloc-mode-btn ${activeMode === 'statutory' ? 'active' : ''}" data-alloc-mode="statutory">法定應繼分均分</button>
+        ${activeMode === 'custom' ? `<span class="badge badge-navy" id="customModeTag">自訂聯動比例（總和 100%）</span>` : `<span id="customModeTag"></span>`}
+      </div>
+    ` : `
+      <div class="callout callout-gold" style="margin-bottom:12px;padding:10px 14px;font-size:13px;">
+        ${ICONS.alert}
+        <div><strong>特留分排查盲區：</strong>階段 1 已反選「分配意願書」，系統目前改依法定應繼分均分呈現，無法檢核長輩實際偏重分配是否侵害特留分。</div>
+      </div>
+    `}
+
+    ${reserved.noChildrenWithSpouse ? `
+      <div class="callout callout-navy" style="margin-bottom:12px;padding:10px 14px;font-size:12.5px;">
+        ${ICONS.shield}
+        <div><strong>無子女試算說明：</strong>目前以配偶單獨繼承（特留分 50%）呈現；若尚有父母或兄弟姊妹健在，依民法 §1138 須依法共同繼承。</div>
+      </div>
+    ` : ''}
+
+    <p id="reservedFloorDesc" style="font-size:13px;color:var(--ink-muted);margin:0 0 12px;">
+      金色垂直線為法定特留分底線（${fmtWan(reserved.floorPct)}% ＝ ${fmtWan(reserved.floorWan)} 萬元）${canDrag ? '，拖拉下方滑桿即時聯動試算（總和恆為 100%）' : ''}：
+    </p>
+
+    <div id="reservedHeirsList">
       ${reserved.heirs
         .map(
           h => `
-        <div style="margin-bottom:12px;">
-          <div style="display:flex;justify-content:space-between;font-size:13.5px;">
-            <span>${escapeHtml(h.label)} ${h.violated ? '<strong style="color:var(--danger);">（低於底線）</strong>' : ''}</span>
-            <span class="num"><strong>${fmtWan(h.assignedWan)} 萬</strong>（${fmtWan(h.pct)}%）</span>
+        <div class="heir-row" data-heir-row="${escapeHtml(h.id)}">
+          <div style="display:flex;justify-content:space-between;font-size:13.5px;gap:8px;">
+            <span>
+              ${escapeHtml(h.label)}
+              <strong data-heir-status style="color:var(--danger);">${h.violated ? '（低於底線）' : ''}</strong>
+            </span>
+            <span class="num" data-heir-amount><strong>${fmtWan(h.assignedWan)} 萬</strong>（${fmtWan(h.pct)}%）</span>
           </div>
           <div class="share-track">
-            <div class="share-fill ${h.violated ? 'danger' : ''}" style="width:${Math.min(100, h.pct)}%;"></div>
-            <div class="share-floor" style="left:${reserved.floorPct}%;"></div>
+            <div class="share-fill ${h.violated ? 'danger' : ''}" data-heir-fill style="width:${Math.min(100, h.pct)}%;"></div>
+            <div class="share-floor" data-heir-floor style="left:${reserved.floorPct}%;"></div>
           </div>
+          ${canDrag ? `
+            <input
+              type="range"
+              class="heir-slider"
+              data-heir-slider="${escapeHtml(h.id)}"
+              aria-label="${escapeHtml(h.label)}分配比例百分比"
+              min="0"
+              max="100"
+              step="1"
+              value="${Math.round(h.pct)}"
+            />
+          ` : ''}
         </div>
       `
         )
         .join('')}
     </div>
-
-    <div class="callout callout-gold" style="margin-bottom:0;">
-      ${ICONS.shield}
-      <div><strong>法律與 AI 邊界聲明：</strong>${activeCase.disclaimer}</div>
-    </div>
   `;
+}
+
+function bindReservedControls(reservedCard, { activeCase, store }) {
+  reservedCard.querySelectorAll('[data-alloc-mode]').forEach(btn => {
+    btn.onclick = () => store.setAllocationMode(btn.dataset.allocMode);
+  });
+
+  reservedCard.querySelectorAll('[data-heir-slider]').forEach(slider => {
+    slider.oninput = () => {
+      const changedId = slider.dataset.heirSlider;
+      const newPct = Number(slider.value);
+      const liveReserved = evaluateReservedShares(
+        activeCase,
+        store.getActiveSandboxOptions(),
+        store.getActiveMissingDocs(),
+        store.getActiveFamilyOverrides()
+      );
+      const currentShares = {};
+      const heirIds = [];
+      for (const h of liveReserved.heirs) {
+        currentShares[h.id] = h.pct;
+        heirIds.push(h.id);
+      }
+      const nextShares = rebalanceCustomShares(currentShares, changedId, newPct, heirIds);
+      store.setCustomShares(nextShares);
+    };
+  });
+}
+
+function patchReservedCardInPlace(reservedCard, reserved) {
+  const titleEl = reservedCard.querySelector('#reservedTitle');
+  if (titleEl) {
+    titleEl.textContent = `特留分合規檢核（市價淨值 ${fmtWan(reserved.marketNetWan)} 萬）`;
+  }
+  const badgeEl = reservedCard.querySelector('#reservedBadge');
+  if (badgeEl) {
+    badgeEl.className = getReservedBadgeClass(reserved);
+    badgeEl.innerHTML = renderReservedBadgeInner(reserved);
+  }
+  const floorDesc = reservedCard.querySelector('#reservedFloorDesc');
+  const canDrag = !reserved.missingIntentDoc && reserved.heirs.length > 1;
+  if (floorDesc) {
+    floorDesc.textContent = `金色垂直線為法定特留分底線（${fmtWan(reserved.floorPct)}% ＝ ${fmtWan(reserved.floorWan)} 萬元）${canDrag ? '，拖拉下方滑桿即時聯動試算（總和恆為 100%）' : ''}：`;
+  }
+
+  reservedCard.querySelectorAll('[data-alloc-mode]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.allocMode === reserved.allocationSource);
+  });
+  const customTag = reservedCard.querySelector('#customModeTag');
+  if (customTag) {
+    if (reserved.allocationSource === 'custom') {
+      customTag.className = 'badge badge-navy';
+      customTag.textContent = '自訂聯動比例（總和 100%）';
+    } else {
+      customTag.className = '';
+      customTag.textContent = '';
+    }
+  }
+
+  const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+  for (const h of reserved.heirs) {
+    const row = reservedCard.querySelector(`[data-heir-row="${h.id}"]`);
+    if (!row) continue;
+    const statusEl = row.querySelector('[data-heir-status]');
+    if (statusEl) statusEl.textContent = h.violated ? '（低於底線）' : '';
+    const amountEl = row.querySelector('[data-heir-amount]');
+    if (amountEl) amountEl.innerHTML = `<strong>${fmtWan(h.assignedWan)} 萬</strong>（${fmtWan(h.pct)}%）`;
+    const fillEl = row.querySelector('[data-heir-fill]');
+    if (fillEl) {
+      fillEl.style.width = `${Math.min(100, h.pct)}%`;
+      fillEl.classList.toggle('danger', Boolean(h.violated));
+    }
+    const floorEl = row.querySelector('[data-heir-floor]');
+    if (floorEl) floorEl.style.left = `${reserved.floorPct}%`;
+    const slider = row.querySelector('[data-heir-slider]');
+    if (slider && activeEl !== slider) {
+      slider.value = String(Math.round(h.pct));
+    }
+  }
 }
 
 export function renderAdvisorSandboxStage(
@@ -160,15 +297,20 @@ export function renderAdvisorSandboxStage(
     familyOverrides
   );
   const display = missingDocDelta.hasMissingDocs ? reported : complete;
-  const reserved = evaluateReservedShares(activeCase, sandboxOptions, missingDocs);
-  const dispatch = buildDispatchChecklist(activeCase, sandboxOptions, familyOverrides);
+  const reserved = evaluateReservedShares(activeCase, sandboxOptions, missingDocs, familyOverrides);
+  const dispatch = buildDispatchChecklist(activeCase, sandboxOptions, familyOverrides, reserved);
   const savedWan = round2(baseline.taxWan - complete.taxWan);
+  const heirSig = getHeirSig(reserved);
 
   const spouseHelpHtml = !family.hasSpouse
     ? '<span style="color:var(--ink-muted);font-weight:700;">目前設定為「無生存配偶」，依法不適用民法 §1030-1 剩餘財產差額分配請求權。</span>'
     : missingDocDelta.missingHouseholdDoc
       ? '<span style="color:var(--danger);font-weight:700;">目前漏交戶籍謄本，手上文件試算暫無法主張 §1030-1（補交戶籍後即生效）。</span>'
       : `生存配偶依法請求婚後財產差額一半（目前配偶婚後財產 ${fmtWan(family.spouseMaritalWan)} 萬），合法自遺產總額扣除。`;
+
+  const allocHelpText = reserved.missingIntentDoc
+    ? '目前漏交分配意願書，右側改依法定應繼分均分試算。'
+    : `確保全體 ${reserved.heirs.length} 位繼承人皆符合法定特留分底線（${fmtWan(reserved.floorPct)}%），預防扣減訴訟與共有僵局。`;
 
   if (canPatchSandboxInPlace(container, activeCase.id)) {
     const bannerEl = container.querySelector('#sandboxMissingBanner');
@@ -188,12 +330,13 @@ export function renderAdvisorSandboxStage(
     syncCheck('optSpouse', family.hasSpouse && sandboxOptions.enableSpouseClaim, !family.hasSpouse);
     syncCheck('optPolicy', sandboxOptions.restructurePolicy);
     syncCheck('optClosed', sandboxOptions.enableClosedCompany);
-    syncCheck('optAlloc', sandboxOptions.enableAdvisorAllocation);
+    syncCheck('optAlloc', reserved.allocationSource === 'advisor', reserved.missingIntentDoc);
 
     const spouseHelp = container.querySelector('#optSpouseHelp');
-    if (spouseHelp) {
-      spouseHelp.innerHTML = spouseHelpHtml;
-    }
+    if (spouseHelp) spouseHelp.innerHTML = spouseHelpHtml;
+
+    const allocHelp = container.querySelector('#optAllocHelp');
+    if (allocHelp) allocHelp.textContent = allocHelpText;
 
     const giftEl = container.querySelector('#optGift');
     if (giftEl && Number(giftEl.value) !== sandboxOptions.annualGiftYears) {
@@ -207,20 +350,30 @@ export function renderAdvisorSandboxStage(
     const dispatchEl = container.querySelector('#sandboxDispatchList');
     if (dispatchEl) dispatchEl.innerHTML = renderDispatchHtml(dispatch);
 
-    const resultsCol = container.querySelector('#sandboxResultsCol');
-    if (resultsCol) {
-      const detailsEl = resultsCol.querySelector('#formulaDetails');
+    const taxCard = container.querySelector('#sandboxTaxCard');
+    if (taxCard) {
+      const detailsEl = taxCard.querySelector('#formulaDetails');
       const formulaOpen = detailsEl ? detailsEl.open : true;
-      resultsCol.innerHTML = renderResultsColHtml({
+      taxCard.innerHTML = renderTaxCardInnerHtml({
         activeCase,
         baseline,
         complete,
         display,
         missingDocDelta,
-        reserved,
         savedWan,
         formulaOpen
       });
+    }
+
+    const reservedCard = container.querySelector('#sandboxReservedCard');
+    if (reservedCard) {
+      if (canPatchReservedHeirsInPlace(reservedCard, heirSig)) {
+        patchReservedCardInPlace(reservedCard, reserved);
+      } else {
+        reservedCard.dataset.heirSig = heirSig;
+        reservedCard.innerHTML = renderReservedCardInnerHtml(reserved);
+        bindReservedControls(reservedCard, { activeCase, store });
+      }
     }
     return;
   }
@@ -284,9 +437,9 @@ export function renderAdvisorSandboxStage(
         <div class="control-row">
           <div class="control-top">
             <label for="optAlloc">4. 改採顧問建議之「合規遺囑分配方案」</label>
-            <input type="checkbox" id="optAlloc" ${sandboxOptions.enableAdvisorAllocation ? 'checked' : ''} />
+            <input type="checkbox" id="optAlloc" ${reserved.allocationSource === 'advisor' ? 'checked' : ''} ${reserved.missingIntentDoc ? 'disabled' : ''} />
           </div>
-          <div class="control-help">補足次女特留分底線（${fmtWan(reserved.floorPct)}%），預防日後扣減訴訟與共有僵局。</div>
+          <div class="control-help" id="optAllocHelp">${escapeHtml(allocHelpText)}</div>
           <button class="law-link" data-law="tw-civil-art1223">${ICONS.book}民法 §1223 特留分</button>
         </div>
 
@@ -296,15 +449,20 @@ export function renderAdvisorSandboxStage(
         </div>
       </div>
 
-      <div id="sandboxResultsCol">${renderResultsColHtml({
-        activeCase,
-        baseline,
-        complete,
-        display,
-        missingDocDelta,
-        reserved,
-        savedWan
-      })}</div>
+      <div id="sandboxResultsCol">
+        <div class="panel" id="sandboxTaxCard" style="margin-bottom:20px;">
+          ${renderTaxCardInnerHtml({ activeCase, baseline, complete, display, missingDocDelta, savedWan, formulaOpen: true })}
+        </div>
+
+        <div class="panel" id="sandboxReservedCard" data-heir-sig="${escapeHtml(heirSig)}" style="margin-bottom:18px;">
+          ${renderReservedCardInnerHtml(reserved)}
+        </div>
+
+        <div class="callout callout-gold" style="margin-bottom:0;">
+          ${ICONS.shield}
+          <div><strong>法律與 AI 邊界聲明：</strong>${activeCase.disclaimer}</div>
+        </div>
+      </div>
     </div>
 
     <div style="margin-top:24px;">
@@ -327,6 +485,9 @@ export function renderAdvisorSandboxStage(
 
   const giftEl = container.querySelector('#optGift');
   if (giftEl) giftEl.oninput = () => store.setSandboxOption('annualGiftYears', Number(giftEl.value));
+
+  const reservedCard = container.querySelector('#sandboxReservedCard');
+  if (reservedCard) bindReservedControls(reservedCard, { activeCase, store });
 
   const applyAll = container.querySelector('#applyAllBtn');
   if (applyAll) applyAll.onclick = () => store.applyAdvisorPreset(activeCase);
