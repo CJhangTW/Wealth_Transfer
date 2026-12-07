@@ -659,6 +659,124 @@ input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--gold-ink
 .heir-row { margin-bottom: 14px; }
 .heir-slider { margin-top: 2px; height: 22px; accent-color: var(--navy); }
 
+/* Governance Tabs, Comparison & Enterprise Roadmap */
+.gov-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+.gov-tab {
+  text-align: left;
+  padding: 15px 18px;
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-top: 3px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  box-shadow: var(--shadow-card);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+.gov-tab:hover { border-color: var(--navy); }
+.gov-tab.active { border-color: var(--navy); border-top-color: var(--gold); background: #FAFCFF; }
+.gov-tab strong { display: block; font-size: 15px; color: var(--navy-deep); }
+.gov-tab span { display: block; font-size: 12.5px; color: var(--ink-muted); margin-top: 4px; }
+
+.step-code-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #F3D98B;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  margin-right: 6px;
+  text-transform: uppercase;
+}
+
+.roadmap-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.roadmap-card {
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--navy);
+  border-radius: 6px;
+  padding: 22px 20px;
+  box-shadow: var(--shadow-card);
+}
+.roadmap-card:nth-child(2) { border-top-color: var(--gold); }
+.roadmap-card h3 { margin: 0 0 6px; font-size: 18px; color: var(--navy-deep); line-height: 1.35; }
+.roadmap-sub { margin: 0 0 12px; font-size: 13px; color: var(--ink-muted); }
+.roadmap-card ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--ink); line-height: 1.7; }
+.roadmap-card li { margin-bottom: 6px; }
+
+/* Stage AI Deep-Dive Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(21, 42, 71, 0.58);
+  backdrop-filter: blur(2px);
+  z-index: 130;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.ai-modal {
+  width: min(820px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--gold);
+  border-radius: 8px;
+  padding: 26px 28px;
+  box-shadow: 0 20px 50px rgba(21, 42, 71, 0.25);
+}
+.ai-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+.ai-modal-title { margin: 10px 0 0; font-size: 22px; color: var(--navy-deep); line-height: 1.3; }
+.ai-modal-summary { margin: 0 0 18px; font-size: 14.5px; color: var(--ink-muted); line-height: 1.75; }
+.ai-modal-cols { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 16px; }
+.ai-modal-card {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px 18px;
+  background: var(--bg-mist);
+}
+.ai-modal-card.enterprise { background: #FFFDF7; border-color: #ECD9A2; }
+.ai-modal-card-head h3 { margin: 8px 0 10px; font-size: 16.5px; color: var(--navy-deep); }
+.ai-modal-card ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--ink); line-height: 1.7; }
+.ai-modal-card li { margin-bottom: 8px; }
+.ai-enhance-item {
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 11px 13px;
+  margin-bottom: 10px;
+}
+.ai-enhance-item:last-child { margin-bottom: 0; }
+.ai-enhance-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.ai-enhance-top strong { font-size: 13.5px; color: var(--navy-deep); }
+.ai-enhance-item p { margin: 0; font-size: 13px; color: var(--ink-muted); line-height: 1.6; }
+.ai-modal-foot {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 /* Roles */
 .roles-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 .role-card { background: var(--bg-white); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; box-shadow: var(--shadow-card); }
@@ -709,7 +827,7 @@ details summary { cursor: pointer; font-weight: 700; color: var(--navy); font-si
 
 @media (max-width: 960px) {
   .nav-links { display: none; }
-  .stats-4, .case-results-2, .doc-grid, .agent-tabs, .sandbox-grid, .roles-4, .footer-grid { grid-template-columns: 1fr; }
+  .stats-4, .case-results-2, .doc-grid, .agent-tabs, .sandbox-grid, .gov-tabs, .roadmap-3, .ai-modal-cols, .roles-4, .footer-grid { grid-template-columns: 1fr; }
   .kpi-pair { grid-template-columns: 1fr; }
   .result-card { flex-direction: column; }
   .result-amount { border-right: 0; border-bottom: 1px solid var(--border); padding-right: 0; padding-bottom: 10px; width: 100%; }

@@ -32,7 +32,7 @@
         <a href="#workflow" data-jump="collect">文件盤點</a>
         <a href="#workflow" data-jump="audit">AI 法稅稽核</a>
         <a href="#workflow" data-jump="sandbox">顧問試算沙盤</a>
-        <a href="#roles">跨專業分工</a>
+        <a href="#roles">架構與落地藍圖</a>
       </nav>
 
       <a class="btn btn-gold btn-sm" href="#workflow" id="navCta">進入流程體驗</a>
@@ -165,54 +165,13 @@
   <section class="band mist" id="roles">
     <div class="container">
       <div class="section-header">
-        <div class="section-kicker">GOVERNANCE &amp; BOUNDARIES</div>
-        <h2>AI 與人類專家的明確分工邊界</h2>
+        <div class="section-kicker">AI ARCHITECTURE, ROADMAP &amp; GOVERNANCE</div>
+        <h2>AI 流程優化、企業落地藍圖與專業邊界</h2>
         <div class="section-rule"></div>
-        <p>系統不做黑盒子取代專家，而是透過「本地 AI 盤點＋確定性公式算稅＋資深顧問把關＋合作執業專家落地」確保合法合規。</p>
+        <p>四天 MVP 先打通零幻覺算稅與資料契約主體，並清楚規劃周邊地端 OCR／VLM、法規前沿篩選與私雲推理的企業落地路徑。</p>
       </div>
 
-      <div class="roles-4">
-        <article class="role-card">
-          <div class="role-banner" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
-          </div>
-          <div class="role-body">
-            <h3>預脫敏閘道與 AI 代理</h3>
-            <div class="role-sub">本機預脫敏・商轉 AWS Bedrock VPC</div>
-            <p>先以確定性程式遮罩身分證與帳號，再由 AI 抽取欄位與索引法條（商轉採金融級零留存私有通道），絕不憑空捏造稅額。</p>
-          </div>
-        </article>
-        <article class="role-card">
-          <div class="role-banner" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-          </div>
-          <div class="role-body">
-            <h3>內部資深資產顧問</h3>
-            <div class="role-sub">Family PM 中立總架構師</div>
-            <p>人工覆核 AI 紅旗（Human-in-the-Loop），引導家族溝通與方案取捨，並負責統籌各專業專家之執行順序。</p>
-          </div>
-        </article>
-        <article class="role-card">
-          <div class="role-banner" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-2 7h6l-2-7z"/><path d="M19 7l-2 7h6l-2-7z"/><path d="M8 21h8"/></svg>
-          </div>
-          <div class="role-body">
-            <h3>合作執業律師</h3>
-            <div class="role-sub">遺囑・特留分・閉鎖性公司</div>
-            <p>承接藍圖負責撰擬公證遺囑、家族股權信託契約、閉鎖性公司章程修訂與意定監護等具法律效力文件。</p>
-          </div>
-        </article>
-        <article class="role-card">
-          <div class="role-banner" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
-          </div>
-          <div class="role-body">
-            <h3>合作執業會計師／地政士</h3>
-            <div class="role-sub">稅務申報・淨值估值・過戶</div>
-            <p>核算婚前財產舉證、未上市股權淨值、剩餘財產差額分配及遺產贈與稅正式申報與不動產登記作業。</p>
-          </div>
-        </article>
-      </div>
+      <div id="governanceBand"></div>
     </div>
   </section>
 
@@ -263,6 +222,10 @@
 
   <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="詳細檢視側欄">
     <div class="drawer" id="drawerContent"></div>
+  </div>
+
+  <div class="modal-overlay" id="aiModalOverlay" role="dialog" aria-modal="true" aria-label="本階段 AI 技術深化與企業落地說明">
+    <div class="ai-modal" id="aiModalDialog"></div>
   </div>
 
   <script type="module" src="./js/main.js"></script>
