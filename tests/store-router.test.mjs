@@ -82,3 +82,41 @@ test('Polish #1: escapeHtml safely escapes <, >, &, and quotes in raw text previ
     '次女 13.2% &lt; 16.67% &amp; &lt;script&gt;&quot;x&quot;&lt;/script&gt;'
   );
 });
+
+test('Ticket 02: store family parameter guardrails, per-case isolation, and resetCaseToDefault', () => {
+  const store = createStore({
+    storage: null,
+    caseIds: ['case-a-taipei-retiree', 'case-b-sme-owner'],
+    defaultCaseId: 'case-a-taipei-retiree'
+  });
+
+  store.setSandboxOption('enableSpouseClaim', true);
+  store.setFamilyParam('adultChildren', 0);
+  assert.equal(store.getActiveFamilyOverrides().adultChildren, 0);
+
+  // Cannot disable spouse when adultChildren === 0
+  store.setFamilyParam('hasSpouse', false);
+  assert.notEqual(store.getActiveFamilyOverrides().hasSpouse, false);
+
+  // Set children to 2, then disable spouse -> auto disables enableSpouseClaim
+  store.setFamilyParam('adultChildren', 2);
+  store.setFamilyParam('hasSpouse', false);
+  assert.equal(store.getActiveFamilyOverrides().hasSpouse, false);
+  assert.equal(store.getActiveSandboxOptions().enableSpouseClaim, false);
+
+  // Cannot lower children below 1 when hasSpouse === false
+  store.setFamilyParam('adultChildren', 0);
+  assert.equal(store.getActiveFamilyOverrides().adultChildren, 1);
+
+  // Case B remains isolated
+  store.setCase('case-b-sme-owner');
+  assert.deepEqual(store.getActiveFamilyOverrides(), {});
+
+  // Back to Case A and reset all
+  store.setCase('case-a-taipei-retiree');
+  store.toggleMissingDoc('doc-a01');
+  store.resetCaseToDefault();
+  assert.deepEqual(store.getActiveMissingDocs(), []);
+  assert.deepEqual(store.getActiveFamilyOverrides(), {});
+  assert.equal(store.getActiveSandboxOptions().enableSpouseClaim, false);
+});

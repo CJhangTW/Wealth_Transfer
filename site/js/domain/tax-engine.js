@@ -13,9 +13,47 @@ export function findDocumentByRole(caseData, role) {
   return null;
 }
 
-function computeSingle(caseData, options, missingDocIds) {
+export function resolveFamilyContext(caseData, familyOverrides = null) {
+  const ov = familyOverrides || {};
+  const defaultHasSpouse = caseData && caseData.hasSpouse !== undefined ? Boolean(caseData.hasSpouse) : true;
+  const defaultChildren = Math.max(0, Math.min(5, Math.round(Number(caseData && caseData.adultChildren) || 0)));
+  const defaultSpouseMarital = Math.max(0, Math.min(5000, Math.round(Number(caseData && caseData.spouseMaritalWan) || 0)));
+
+  let hasSpouse = ov.hasSpouse !== undefined ? Boolean(ov.hasSpouse) : defaultHasSpouse;
+  let adultChildren =
+    ov.adultChildren !== undefined
+      ? Math.max(0, Math.min(5, Math.round(Number(ov.adultChildren) || 0)))
+      : defaultChildren;
+  const spouseMaritalWan =
+    ov.spouseMaritalWan !== undefined
+      ? Math.max(0, Math.min(5000, Math.round(Number(ov.spouseMaritalWan) || 0)))
+      : defaultSpouseMarital;
+
+  if (!hasSpouse && adultChildren === 0) {
+    adultChildren = 1;
+  }
+
+  const isModified =
+    hasSpouse !== defaultHasSpouse ||
+    adultChildren !== defaultChildren ||
+    spouseMaritalWan !== defaultSpouseMarital;
+
+  return {
+    hasSpouse,
+    adultChildren,
+    spouseMaritalWan,
+    defaultHasSpouse,
+    defaultChildren,
+    defaultSpouseMarital,
+    noChildrenWithSpouse: hasSpouse && adultChildren === 0,
+    isModified
+  };
+}
+
+function computeSingle(caseData, options, missingDocIds, familyOverrides) {
   const opts = options || {};
   const missingSet = new Set(missingDocIds || []);
+  const family = resolveFamilyContext(caseData, familyOverrides || opts.familyOverrides);
 
   const householdDoc = findDocumentByRole(caseData, 'household');
   const intentDoc = findDocumentByRole(caseData, 'intent');
@@ -58,16 +96,16 @@ function computeSingle(caseData, options, missingDocIds) {
   maritalTaxAssetsWan = round2(Math.max(0, maritalTaxAssetsWan - actualGiftWan));
 
   const decedentMaritalNetWan = Math.max(0, maritalTaxAssetsWan - debtDeductionWan);
-  const spouseMaritalWan = Number(caseData.spouseMaritalWan) || 0;
+  const spouseClaimAllowed = family.hasSpouse && !missingHouseholdDoc;
   const spouseClaimWan =
-    opts.enableSpouseClaim && !missingHouseholdDoc
-      ? round2(Math.max(0, (decedentMaritalNetWan - spouseMaritalWan) / 2))
+    opts.enableSpouseClaim && spouseClaimAllowed
+      ? round2(Math.max(0, (decedentMaritalNetWan - family.spouseMaritalWan) / 2))
       : 0;
 
-  const spouseDeductionWan = missingHouseholdDoc ? 0 : TAX_RULES_2026.spouseDeductionWan;
+  const spouseDeductionWan = !family.hasSpouse || missingHouseholdDoc ? 0 : TAX_RULES_2026.spouseDeductionWan;
   const childDeductionWan = missingHouseholdDoc
     ? 0
-    : (Number(caseData.adultChildren) || 0) * TAX_RULES_2026.adultChildDeductionWan;
+    : family.adultChildren * TAX_RULES_2026.adultChildDeductionWan;
   const baseDeductionsWan =
     TAX_RULES_2026.estateExemptionWan +
     spouseDeductionWan +
@@ -80,13 +118,21 @@ function computeSingle(caseData, options, missingDocIds) {
   const liquidityGapWan = round2(Math.max(0, taxWan - availableCashWan));
   const marketNetWan = round2(Math.max(0, marketGrossWan - debtDeductionWan));
 
-  const baseDeductionLabel = missingHouseholdDoc
-    ? '減：免稅額 1,333＋喪葬 138（缺戶籍證明，暫不計配偶與子女扣除額）'
-    : `減：免稅額 1,333＋配偶 ${spouseDeductionWan}＋子女 ${childDeductionWan}＋喪葬 138`;
+  let baseDeductionLabel;
+  if (missingHouseholdDoc) {
+    baseDeductionLabel = '減：免稅額 1,333＋喪葬 138（缺戶籍證明，暫不計配偶與子女扣除額）';
+  } else if (!family.hasSpouse) {
+    baseDeductionLabel = `減：免稅額 1,333＋無配偶 0＋子女 ${childDeductionWan}（${family.adultChildren} 人）＋喪葬 138`;
+  } else {
+    baseDeductionLabel = `減：免稅額 1,333＋配偶 ${spouseDeductionWan}＋子女 ${childDeductionWan}＋喪葬 138`;
+  }
 
-  const spouseClaimLabel = missingHouseholdDoc
-    ? '減：配偶剩餘財產差額分配（缺戶籍證明暫無法舉證）'
-    : '減：配偶剩餘財產差額分配（民法 §1030-1）';
+  let spouseClaimLabel = '減：配偶剩餘財產差額分配（民法 §1030-1）';
+  if (!family.hasSpouse) {
+    spouseClaimLabel = '減：配偶剩餘財產差額分配（無生存配偶不適用）';
+  } else if (missingHouseholdDoc) {
+    spouseClaimLabel = '減：配偶剩餘財產差額分配（缺戶籍證明暫無法舉證）';
+  }
 
   const formulaSteps = [
     { label: `遺產計稅總額（已扣分年贈與 ${actualGiftWan} 萬）`, amountWan: taxableGrossWan },
@@ -116,14 +162,16 @@ function computeSingle(caseData, options, missingDocIds) {
     liquidityGapWan,
     missingHouseholdDoc,
     missingIntentDoc,
+    family,
     formulaSteps
   };
 }
 
-export function calculateEstateScenario(caseData, options = {}, missingDocIds = []) {
-  const complete = computeSingle(caseData, options, []);
+export function calculateEstateScenario(caseData, options = {}, missingDocIds = [], familyOverrides = null) {
+  const effectiveFamily = familyOverrides || (options && options.familyOverrides) || null;
+  const complete = computeSingle(caseData, options, [], effectiveFamily);
   const cleanMissing = Array.isArray(missingDocIds) ? missingDocIds.filter(Boolean) : [];
-  const reported = cleanMissing.length > 0 ? computeSingle(caseData, options, cleanMissing) : complete;
+  const reported = cleanMissing.length > 0 ? computeSingle(caseData, options, cleanMissing, effectiveFamily) : complete;
 
   const taxDiffWan = round2(reported.taxWan - complete.taxWan);
   const cashGapDiffWan = round2(reported.liquidityGapWan - complete.liquidityGapWan);
@@ -140,6 +188,7 @@ export function calculateEstateScenario(caseData, options = {}, missingDocIds = 
   return {
     complete,
     reported,
+    family: complete.family,
     missingDocDelta: {
       hasMissingDocs: cleanMissing.length > 0,
       missingCount: cleanMissing.length,

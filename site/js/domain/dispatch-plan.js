@@ -1,5 +1,8 @@
-export function buildDispatchChecklist(caseData, options = {}) {
+import { resolveFamilyContext } from './tax-engine.js';
+
+export function buildDispatchChecklist(caseData, options = {}, familyOverrides = null) {
   const opts = options || {};
+  const family = resolveFamilyContext(caseData, familyOverrides || opts.familyOverrides);
   const list = [];
 
   if (opts.enableAdvisorAllocation) {
@@ -16,14 +19,15 @@ export function buildDispatchChecklist(caseData, options = {}) {
 
   const hasDebt = (caseData.debts || []).length > 0;
   const hasGifting = (opts.annualGiftYears || 0) > 0;
-  if (opts.enableSpouseClaim || hasGifting || hasDebt) {
+  const useSpouseClaim = Boolean(opts.enableSpouseClaim && family.hasSpouse);
+  if (useSpouseClaim || hasGifting || hasDebt) {
     const cpaParts = [];
     const cpaSources = [];
     if (hasDebt) {
       cpaParts.push('複核銀行未償債務餘額證明並辦理遺贈稅法 §17 扣除申報');
       cpaSources.push('tw-egta-art17');
     }
-    if (opts.enableSpouseClaim) {
+    if (useSpouseClaim) {
       cpaParts.push('複核婚前／繼承財產舉證並控管配偶剩餘財產差額一年給付期限');
       cpaSources.push('tw-civil-art1030-1', 'tw-egta-art17-1');
     }

@@ -170,3 +170,35 @@ test('Ticket 01: missing household doc suspends spouse/child deductions & §1030
   assert.equal(missIntent.heirs.length, 3);
   assert.ok(missIntent.heirs.every(h => Math.abs(h.pct - 33.33) <= 0.05));
 });
+
+test('Ticket 02: family parameter overrides (children 0..5, no spouse, spouse marital assets) drive tax & guardrails', () => {
+  const fourKids = calculateEstateScenario(CASE_A, {}, [], { adultChildren: 4 });
+  assert.equal(fourKids.complete.childDeductionWan, 224);
+  assert.equal(fourKids.complete.netTaxableWan, 1952);
+  assert.equal(fourKids.complete.taxWan, 195.2);
+
+  const noSpouse = calculateEstateScenario(CASE_A, { enableSpouseClaim: true }, [], {
+    hasSpouse: false,
+    adultChildren: 2
+  });
+  assert.equal(noSpouse.complete.spouseDeductionWan, 0);
+  assert.equal(noSpouse.complete.spouseClaimWan, 0);
+  assert.equal(noSpouse.complete.netTaxableWan, 2617);
+  assert.equal(noSpouse.complete.taxWan, 261.7);
+
+  const zeroKidsWithSpouse = calculateEstateScenario(CASE_A, {}, [], { hasSpouse: true, adultChildren: 0 });
+  assert.equal(zeroKidsWithSpouse.complete.childDeductionWan, 0);
+  assert.equal(zeroKidsWithSpouse.family.noChildrenWithSpouse, true);
+  assert.equal(zeroKidsWithSpouse.complete.taxWan, 217.6);
+
+  const clampedBothZero = calculateEstateScenario(CASE_A, {}, [], { hasSpouse: false, adultChildren: 0 });
+  assert.equal(clampedBothZero.family.adultChildren, 1);
+
+  const wealthySpouse = calculateEstateScenario(CASE_A, { enableSpouseClaim: true }, [], {
+    spouseMaritalWan: 4000
+  });
+  assert.equal(wealthySpouse.complete.spouseClaimWan, 0);
+
+  const noSpouseDispatch = buildDispatchChecklist(CASE_A, { enableSpouseClaim: true }, { hasSpouse: false });
+  assert.equal(noSpouseDispatch.some(d => d.party === 'cpa'), false);
+});

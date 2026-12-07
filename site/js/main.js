@@ -4,6 +4,7 @@ import { bindHashRouter } from './core/router.js';
 import { createCitationDrawer } from './ui/citation-drawer.js';
 import { escapeHtml } from './ui/icons.js';
 import { renderMarketBand } from './features/market-band.js';
+import { renderScenarioBar } from './features/scenario-bar.js';
 import { renderCollectStage } from './features/collect.js';
 import { renderAgentAuditStage } from './features/agent-audit.js';
 import { renderAdvisorSandboxStage } from './features/advisor-sandbox.js';
@@ -62,6 +63,7 @@ async function bootstrap() {
       const activeCase = data.cases[state.activeCaseId];
       const missingDocs = store.getActiveMissingDocs();
       const sandboxOptions = store.getActiveSandboxOptions();
+      const familyOverrides = store.getActiveFamilyOverrides();
 
       renderMarketBand({
         cardsEl: document.getElementById('caseCards'),
@@ -79,15 +81,25 @@ async function bootstrap() {
       });
 
       renderToolbar();
+      renderScenarioBar(document.getElementById('scenarioBar'), {
+        activeCase,
+        missingDocs,
+        familyOverrides,
+        sandboxOptions,
+        store,
+        drawer
+      });
 
       if (state.stage === 'collect') {
         delete workspaceBody.dataset.sandboxCase;
-        renderCollectStage(workspaceBody, { activeCase, missingDocs, store, drawer });
+        renderCollectStage(workspaceBody, { activeCase, missingDocs, familyOverrides, store, drawer });
       } else if (state.stage === 'audit') {
         delete workspaceBody.dataset.sandboxCase;
         renderAgentAuditStage(workspaceBody, {
           activeCase,
           missingDocs,
+          familyOverrides,
+          sandboxOptions,
           agentStep: state.agentStep,
           legalSources: data.legalSources,
           store,
@@ -97,6 +109,7 @@ async function bootstrap() {
         renderAdvisorSandboxStage(workspaceBody, {
           activeCase,
           missingDocs,
+          familyOverrides,
           sandboxOptions,
           store,
           drawer

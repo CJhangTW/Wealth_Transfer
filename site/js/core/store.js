@@ -26,9 +26,11 @@ export function createStore({
 } = {}) {
   const missingByCase = {};
   const sandboxByCase = {};
+  const familyByCase = {};
   for (const id of caseIds) {
     missingByCase[id] = [];
     sandboxByCase[id] = defaultSandbox();
+    familyByCase[id] = {};
   }
 
   let state = {
@@ -36,7 +38,8 @@ export function createStore({
     stage: defaultStage,
     agentStep: 0,
     missingByCase,
-    sandboxByCase
+    sandboxByCase,
+    familyByCase
   };
 
   if (storage) {
@@ -73,6 +76,7 @@ export function createStore({
     getState: () => state,
     getActiveMissingDocs: () => [...(state.missingByCase[state.activeCaseId] || [])],
     getActiveSandboxOptions: () => ({ ...(state.sandboxByCase[state.activeCaseId] || defaultSandbox()) }),
+    getActiveFamilyOverrides: () => ({ ...(state.familyByCase[state.activeCaseId] || {}) }),
     setCase(caseId) {
       if (!caseIds.includes(caseId)) return;
       state.activeCaseId = caseId;
@@ -105,14 +109,59 @@ export function createStore({
       state.missingByCase[state.activeCaseId] = [];
       notify();
     },
+    setFamilyParam(key, value, caseData = null) {
+      const current = state.familyByCase[state.activeCaseId] || {};
+      const baseHasSpouse =
+        current.hasSpouse !== undefined
+          ? Boolean(current.hasSpouse)
+          : caseData && caseData.hasSpouse !== undefined
+            ? Boolean(caseData.hasSpouse)
+            : true;
+      const baseChildren =
+        current.adultChildren !== undefined
+          ? Number(current.adultChildren)
+          : Math.max(0, Math.min(5, Number(caseData && caseData.adultChildren) || 2));
+
+      const next = { ...current };
+      if (key === 'hasSpouse') {
+        const wantSpouse = Boolean(value);
+        if (!wantSpouse && baseChildren === 0) return;
+        next.hasSpouse = wantSpouse;
+        if (!wantSpouse) {
+          const sb = state.sandboxByCase[state.activeCaseId] || defaultSandbox();
+          state.sandboxByCase[state.activeCaseId] = { ...sb, enableSpouseClaim: false };
+        }
+      } else if (key === 'adultChildren') {
+        const minChildren = baseHasSpouse ? 0 : 1;
+        next.adultChildren = Math.max(minChildren, Math.min(5, Math.round(Number(value) || 0)));
+      } else if (key === 'spouseMaritalWan') {
+        next.spouseMaritalWan = Math.max(0, Math.min(5000, Math.round(Number(value) || 0)));
+      } else {
+        return;
+      }
+
+      state.familyByCase[state.activeCaseId] = next;
+      notify();
+    },
+    resetFamilyOverrides() {
+      state.familyByCase[state.activeCaseId] = {};
+      notify();
+    },
     setSandboxOption(key, value) {
       const current = state.sandboxByCase[state.activeCaseId] || defaultSandbox();
       state.sandboxByCase[state.activeCaseId] = { ...current, [key]: value };
       notify();
     },
     applyAdvisorPreset(caseData) {
+      const fam = state.familyByCase[state.activeCaseId] || {};
+      const hasSpouse =
+        fam.hasSpouse !== undefined
+          ? Boolean(fam.hasSpouse)
+          : caseData && caseData.hasSpouse !== undefined
+            ? Boolean(caseData.hasSpouse)
+            : true;
       state.sandboxByCase[state.activeCaseId] = {
-        enableSpouseClaim: true,
+        enableSpouseClaim: hasSpouse,
         annualGiftYears: 3,
         restructurePolicy: Boolean(caseData && caseData.hasPolicySwitch),
         enableClosedCompany: Boolean(caseData && caseData.hasCompanySwitch),
@@ -121,6 +170,12 @@ export function createStore({
       notify();
     },
     resetSandbox() {
+      state.sandboxByCase[state.activeCaseId] = defaultSandbox();
+      notify();
+    },
+    resetCaseToDefault() {
+      state.missingByCase[state.activeCaseId] = [];
+      state.familyByCase[state.activeCaseId] = {};
       state.sandboxByCase[state.activeCaseId] = defaultSandbox();
       notify();
     },

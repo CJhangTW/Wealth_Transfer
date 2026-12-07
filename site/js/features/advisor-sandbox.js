@@ -148,13 +148,27 @@ function renderResultsColHtml({ activeCase, baseline, complete, display, missing
   `;
 }
 
-export function renderAdvisorSandboxStage(container, { activeCase, missingDocs, sandboxOptions, store, drawer }) {
-  const baseline = calculateEstateScenario(activeCase, {}, []).complete;
-  const { complete, reported, missingDocDelta } = calculateEstateScenario(activeCase, sandboxOptions, missingDocs);
+export function renderAdvisorSandboxStage(
+  container,
+  { activeCase, missingDocs, familyOverrides, sandboxOptions, store, drawer }
+) {
+  const baseline = calculateEstateScenario(activeCase, {}, [], familyOverrides).complete;
+  const { complete, reported, family, missingDocDelta } = calculateEstateScenario(
+    activeCase,
+    sandboxOptions,
+    missingDocs,
+    familyOverrides
+  );
   const display = missingDocDelta.hasMissingDocs ? reported : complete;
   const reserved = evaluateReservedShares(activeCase, sandboxOptions, missingDocs);
-  const dispatch = buildDispatchChecklist(activeCase, sandboxOptions);
+  const dispatch = buildDispatchChecklist(activeCase, sandboxOptions, familyOverrides);
   const savedWan = round2(baseline.taxWan - complete.taxWan);
+
+  const spouseHelpHtml = !family.hasSpouse
+    ? '<span style="color:var(--ink-muted);font-weight:700;">目前設定為「無生存配偶」，依法不適用民法 §1030-1 剩餘財產差額分配請求權。</span>'
+    : missingDocDelta.missingHouseholdDoc
+      ? '<span style="color:var(--danger);font-weight:700;">目前漏交戶籍謄本，手上文件試算暫無法主張 §1030-1（補交戶籍後即生效）。</span>'
+      : `生存配偶依法請求婚後財產差額一半（目前配偶婚後財產 ${fmtWan(family.spouseMaritalWan)} 萬），合法自遺產總額扣除。`;
 
   if (canPatchSandboxInPlace(container, activeCase.id)) {
     const bannerEl = container.querySelector('#sandboxMissingBanner');
@@ -164,20 +178,21 @@ export function renderAdvisorSandboxStage(container, { activeCase, missingDocs, 
       if (fixBtn) fixBtn.onclick = () => store.clearMissingDocs();
     }
 
-    const syncCheck = (id, val) => {
+    const syncCheck = (id, val, disabled = false) => {
       const el = container.querySelector(`#${id}`);
-      if (el) el.checked = Boolean(val);
+      if (el) {
+        el.checked = Boolean(val);
+        el.disabled = Boolean(disabled);
+      }
     };
-    syncCheck('optSpouse', sandboxOptions.enableSpouseClaim);
+    syncCheck('optSpouse', family.hasSpouse && sandboxOptions.enableSpouseClaim, !family.hasSpouse);
     syncCheck('optPolicy', sandboxOptions.restructurePolicy);
     syncCheck('optClosed', sandboxOptions.enableClosedCompany);
     syncCheck('optAlloc', sandboxOptions.enableAdvisorAllocation);
 
     const spouseHelp = container.querySelector('#optSpouseHelp');
     if (spouseHelp) {
-      spouseHelp.innerHTML = missingDocDelta.missingHouseholdDoc
-        ? '<span style="color:var(--danger);font-weight:700;">目前漏交戶籍謄本，手上文件試算暫無法主張 §1030-1（補交戶籍後即生效）。</span>'
-        : '生存配偶依法請求婚後財產差額一半，合法自遺產總額扣除。';
+      spouseHelp.innerHTML = spouseHelpHtml;
     }
 
     const giftEl = container.querySelector('#optGift');
@@ -227,13 +242,9 @@ export function renderAdvisorSandboxStage(container, { activeCase, missingDocs, 
         <div class="control-row">
           <div class="control-top">
             <label for="optSpouse">1. 啟動「配偶剩餘財產差額分配請求權」</label>
-            <input type="checkbox" id="optSpouse" ${sandboxOptions.enableSpouseClaim ? 'checked' : ''} />
+            <input type="checkbox" id="optSpouse" ${family.hasSpouse && sandboxOptions.enableSpouseClaim ? 'checked' : ''} ${!family.hasSpouse ? 'disabled' : ''} />
           </div>
-          <div class="control-help" id="optSpouseHelp">${
-            missingDocDelta.missingHouseholdDoc
-              ? '<span style="color:var(--danger);font-weight:700;">目前漏交戶籍謄本，手上文件試算暫無法主張 §1030-1（補交戶籍後即生效）。</span>'
-              : '生存配偶依法請求婚後財產差額一半，合法自遺產總額扣除。'
-          }</div>
+          <div class="control-help" id="optSpouseHelp">${spouseHelpHtml}</div>
           <button class="law-link" data-law="tw-civil-art1030-1">${ICONS.book}民法 §1030-1</button>
           <button class="law-link" data-law="tw-egta-art17-1">${ICONS.book}遺贈稅法 §17-1</button>
         </div>
