@@ -14,6 +14,8 @@
       "toggleable": false,
       "acquisitionGuide": "戶政事務所臨櫃或以自然人憑證線上申辦（勾選「記事不省略」）",
       "estimatedTime": "約 15 分鐘",
+      "storedAt": "線上申辦，未留紙本",
+      "whoKnows": "長子",
       "summary": "確認適用法定財產制、配偶與兩名成年子女繼承順位。"
     },
     {
@@ -24,6 +26,8 @@
       "toggleable": false,
       "acquisitionGuide": "全國地政電子謄本系統線上申領第二類謄本＋財政部稅務入口網／國稅局全國財產總歸戶清單",
       "estimatedTime": "線上 10 分鐘",
+      "storedAt": "權狀放在銀行保管箱（鑰匙在臥室衣櫃）",
+      "whoKnows": "林先生、林太太",
       "summary": "周邊實價市價約 3,200 萬；土地公告現值＋房屋評定價格 1,150 萬（無房貸）。"
     },
     {
@@ -34,6 +38,8 @@
       "toggleable": false,
       "acquisitionGuide": "同上，由全國財產總歸戶清單一次帶出所有跨縣市房地，再線上領取電子謄本",
       "estimatedTime": "線上 10 分鐘",
+      "storedAt": "權狀與大安房同一個銀行保管箱",
+      "whoKnows": "林先生",
       "summary": "周邊實價市價約 1,400 萬；土地公告現值＋房屋評定價格 550 萬（無房貸）。"
     },
     {
@@ -44,6 +50,8 @@
       "toggleable": false,
       "acquisitionGuide": "下載「集保 e 手掌握」App 一鍵匯出跨券商證券總庫存（繼承階段亦可透過國稅局金融遺產單一窗口查調）",
       "estimatedTime": "手機 5 分鐘",
+      "storedAt": "林先生手機的集保 e 手掌握 App",
+      "whoKnows": "林先生",
       "summary": "0050、金融股與高股息 ETF，評價基準日收盤市值 1,300 萬。"
     },
     {
@@ -54,6 +62,8 @@
       "toggleable": false,
       "acquisitionGuide": "各家網銀 App 截圖或線上申請存款餘額證明（生前盤點免逐家臨櫃排隊）",
       "estimatedTime": "手機 15 分鐘",
+      "storedAt": "存摺在臥室抽屜，印鑑另放銀行保管箱",
+      "whoKnows": "林太太",
       "summary": "個人活定存合計僅 200 萬（發生繼承時帳戶凍結，現金稅源不足）。"
     },
     {
@@ -64,6 +74,8 @@
       "toggleable": false,
       "acquisitionGuide": "登入壽險公會「保險存摺」一次調閱本人為要保人／被保險人之全數跨公司有效保單",
       "estimatedTime": "線上 10 分鐘",
+      "storedAt": "保單正本在書房文件櫃第二層",
+      "whoKnows": "林先生、長子",
       "summary": "64 歲一次繳 690 萬、身故保額 700 萬，踩中財政部實質課稅紅旗。"
     },
     {
@@ -74,6 +86,8 @@
       "toggleable": true,
       "acquisitionGuide": "主力銀行網銀匯出近 24 個月大額轉帳明細（檢視單筆 50 萬以上對親屬匯款）",
       "estimatedTime": "線上 15 分鐘",
+      "storedAt": "網路銀行交易紀錄",
+      "whoKnows": "林先生、長子",
       "missingImpact": "漏交此份資金往來紀錄將少計「死亡前 2 年贈與 300 萬」，導致低估遺產稅 30 萬元，未來面臨國稅局補稅與裁罰風險。",
       "summary": "前年分兩筆匯給長子購屋頭期款與裝潢合計 300 萬，依法須併入遺產計算。"
     },
@@ -85,6 +99,8 @@
       "toggleable": false,
       "acquisitionGuide": "顧問透過 20 分鐘結構化家族訪談表整理，無須先寫正式法律遺囑",
       "estimatedTime": "訪談 20 分鐘",
+      "storedAt": "林先生的手寫筆記本",
+      "whoKnows": "林先生（次女尚不知情）",
       "summary": "原意將兩間房（市價 4,600 萬）全留長子，次女僅分現金與保單（900 萬），低於法定特留分。"
     }
   ]

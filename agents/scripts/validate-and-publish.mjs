@@ -104,6 +104,8 @@ export function buildCaseBundleFromDir(caseDir) {
       missingImpact: doc.missingImpact || '',
       acquisitionGuide: doc.acquisitionGuide || '',
       estimatedTime: doc.estimatedTime || '',
+      storedAt: doc.storedAt || '',
+      whoKnows: doc.whoKnows || '',
       summary: doc.summary,
       preview
     };

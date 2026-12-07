@@ -1,14 +1,21 @@
-import { ICONS, fmtWan } from '../ui/icons.js';
+import { ICONS, fmtWan, term } from '../ui/icons.js';
 import { calculateEstateScenario } from '../domain/tax-engine.js';
 import { evaluateReservedShares } from '../domain/reserved-share.js';
 import { buildDispatchChecklist } from '../domain/dispatch-plan.js';
 import { round2 } from '../domain/tax-rules-2026.js';
+import { memberPanelHtml, bindMemberPanel } from './family-members.js';
 
-export function canPatchSandboxInPlace(container, caseId) {
+export function familyKeyOf(family) {
+  if (!family) return '';
+  return `${family.parentMode}|${family.children.map(c => `${c.id}:${c.label}:${c.reservedOnly ? 1 : 0}`).join(',')}`;
+}
+
+export function canPatchSandboxInPlace(container, caseId, familyKey) {
   return Boolean(
     container &&
       container.dataset &&
       container.dataset.sandboxCase === caseId &&
+      (familyKey === undefined || (container.dataset.familyKey || '') === familyKey) &&
       container.querySelector('#sandboxResultsCol')
   );
 }
@@ -80,7 +87,7 @@ function renderResultsColHtml({ activeCase, baseline, complete, reserved, savedW
 
     <div class="panel" style="margin-bottom:18px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-        <h3 style="margin:0;font-size:19px;color:var(--navy-deep);">特留分合規檢核（市價淨值 ${fmtWan(reserved.marketNetWan)} 萬）</h3>
+        <h3 style="margin:0;font-size:19px;color:var(--navy-deep);">${term('特留分', 'reservedShare')}合規檢核（市價淨值 ${fmtWan(reserved.marketNetWan)} 萬）</h3>
         <span class="badge ${reserved.violated ? 'badge-danger' : 'badge-ok'}">${reserved.violated ? ICONS.alert + '侵害特留分' : ICONS.check + '符合民法底線'}</span>
       </div>
       <p style="font-size:13px;color:var(--ink-muted);margin-top:0;">金色垂直線為法定特留分底線（${fmtWan(reserved.floorPct)}% ＝ ${fmtWan(reserved.floorWan)} 萬元）：</p>
@@ -89,7 +96,7 @@ function renderResultsColHtml({ activeCase, baseline, complete, reserved, savedW
           h => `
         <div style="margin-bottom:12px;">
           <div style="display:flex;justify-content:space-between;font-size:13.5px;">
-            <span>${h.label} ${h.violated ? '<strong style="color:var(--danger);">（低於底線）</strong>' : ''}</span>
+            <span>${h.label}${h.reservedOnly ? ' <span class="badge badge-navy fm-ro-tag">只留特留分</span>' : ''} ${h.violated ? '<strong style="color:var(--danger);">（低於底線）</strong>' : ''}</span>
             <span class="num"><strong>${fmtWan(h.assignedWan)} 萬</strong>（${fmtWan(h.pct)}%）</span>
           </div>
           <div class="share-track">
@@ -109,14 +116,15 @@ function renderResultsColHtml({ activeCase, baseline, complete, reserved, savedW
   `;
 }
 
-export function renderAdvisorSandboxStage(container, { activeCase, missingDocs, sandboxOptions, store, drawer }) {
+export function renderAdvisorSandboxStage(container, { activeCase, missingDocs, sandboxOptions, store, drawer, family, familyChanged = false, onFamilyChange, onFamilyReset }) {
+  const familyKey = familyKeyOf(family);
   const baseline = calculateEstateScenario(activeCase, {}, []).complete;
   const { complete, reported, missingDocDelta } = calculateEstateScenario(activeCase, sandboxOptions, missingDocs);
   const reserved = evaluateReservedShares(activeCase, sandboxOptions);
   const dispatch = buildDispatchChecklist(activeCase, sandboxOptions);
   const savedWan = round2(baseline.taxWan - complete.taxWan);
 
-  if (canPatchSandboxInPlace(container, activeCase.id)) {
+  if (canPatchSandboxInPlace(container, activeCase.id, familyKey)) {
     const bannerEl = container.querySelector('#sandboxMissingBanner');
     if (bannerEl) {
       bannerEl.innerHTML = renderMissingBannerHtml({ complete, reported, missingDocDelta });
@@ -155,7 +163,9 @@ export function renderAdvisorSandboxStage(container, { activeCase, missingDocs, 
   }
 
   container.dataset.sandboxCase = activeCase.id;
+  container.dataset.familyKey = familyKey;
   container.innerHTML = `
+    ${family ? memberPanelHtml(family, { changed: familyChanged }) : ''}
     <div id="sandboxMissingBanner">${renderMissingBannerHtml({ complete, reported, missingDocDelta })}</div>
 
     <div class="sandbox-grid">
@@ -173,7 +183,7 @@ export function renderAdvisorSandboxStage(container, { activeCase, missingDocs, 
             <label for="optSpouse">1. 啟動「配偶剩餘財產差額分配請求權」</label>
             <input type="checkbox" id="optSpouse" ${sandboxOptions.enableSpouseClaim ? 'checked' : ''} />
           </div>
-          <div class="control-help">生存配偶依法請求婚後財產差額一半，合法自遺產總額扣除。</div>
+          <div class="control-help">生存配偶依法請求婚後財產差額一半，合法自遺產總額扣除。${term('這是什麼？', 'spouseClaim')}</div>
           <button class="law-link" data-law="tw-civil-art1030-1">${ICONS.book}民法 §1030-1</button>
           <button class="law-link" data-law="tw-egta-art17-1">${ICONS.book}遺贈稅法 §17-1</button>
         </div>
@@ -184,7 +194,7 @@ export function renderAdvisorSandboxStage(container, { activeCase, missingDocs, 
             <span class="num" id="optGiftLabel" style="color:var(--gold-ink);">${sandboxOptions.annualGiftYears} 年（移轉 ${fmtWan(complete.actualGiftWan)} 萬）</span>
           </div>
           <input type="range" id="optGift" min="0" max="10" step="1" value="${sandboxOptions.annualGiftYears}" />
-          <div class="control-help">保守模型：優先移轉流動台股，不動用不動產與應急現金，並同步連動重算配偶差額。</div>
+          <div class="control-help">保守模型：優先移轉流動台股，不動用不動產與應急現金，並同步連動重算配偶差額。${term('這是什麼？', 'annualGift')}</div>
           <button class="law-link" data-law="tw-egta-art22">${ICONS.book}遺贈稅法 §22</button>
         </div>
 
@@ -205,7 +215,7 @@ export function renderAdvisorSandboxStage(container, { activeCase, missingDocs, 
               <label for="optClosed">3. 導入閉鎖性公司與家族股權信託</label>
               <input type="checkbox" id="optClosed" ${sandboxOptions.enableClosedCompany ? 'checked' : ''} />
             </div>
-            <div class="control-help">鎖住接班長子經營控制權，防範股權外流並兼顧未進公司次女之盈餘權益。</div>
+            <div class="control-help">鎖住接班長子經營控制權，防範股權外流並兼顧未進公司次女之盈餘權益。${term('這是什麼？', 'closedCompany')}</div>
             <button class="law-link" data-law="tw-company-closed">${ICONS.book}公司法閉鎖性專節</button>
           </div>
         ` : ''}
@@ -215,7 +225,7 @@ export function renderAdvisorSandboxStage(container, { activeCase, missingDocs, 
             <label for="optAlloc">4. 改採顧問建議之「合規遺囑分配方案」</label>
             <input type="checkbox" id="optAlloc" ${sandboxOptions.enableAdvisorAllocation ? 'checked' : ''} />
           </div>
-          <div class="control-help">補足次女特留分底線（${fmtWan(reserved.floorPct)}%），預防日後扣減訴訟與共有僵局。</div>
+          <div class="control-help">補足低於${term('特留分', 'reservedShare')}底線的繼承人（${fmtWan(reserved.floorPct)}%），預防日後扣減訴訟與共有僵局。</div>
           <button class="law-link" data-law="tw-civil-art1223">${ICONS.book}民法 §1223 特留分</button>
         </div>
 
@@ -236,6 +246,7 @@ export function renderAdvisorSandboxStage(container, { activeCase, missingDocs, 
   container.querySelectorAll('[data-law]').forEach(btn => {
     btn.onclick = () => drawer.openLaw(btn.dataset.law);
   });
+  if (family) bindMemberPanel(container, family, { onChange: onFamilyChange, onReset: onFamilyReset });
 
   const bindCheck = (id, key) => {
     const el = container.querySelector(`#${id}`);

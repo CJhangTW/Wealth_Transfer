@@ -19,6 +19,12 @@ export function renderCollectStage(container, { activeCase, missingDocs, store, 
         </div>
       </div>
     `}
+    <div class="callout callout-gold">
+      ${ICONS.pin}
+      <div>
+        <strong>家庭清冊視角：</strong>每份文件同時記下「放在哪裡、誰知道」，父母突然住院時，其他家人也找得到。系統只記放置位置與知情人，<strong>不記密碼、印鑑內容或完整帳號</strong>。
+      </div>
+    </div>
 
     <div class="doc-grid">
       ${activeCase.documents
@@ -41,6 +47,12 @@ export function renderCollectStage(container, { activeCase, missingDocs, store, 
                 <div style="margin-top:10px;padding:8px 10px;background:var(--bg-mist);border-left:3px solid var(--gold);border-radius:4px;font-size:12.5px;color:var(--ink-muted);">
                   <strong style="color:var(--navy-deep);">調閱管道：</strong>${escapeHtml(doc.acquisitionGuide)}
                 </div>
+              ` : ''}
+              ${doc.storedAt || doc.whoKnows ? `
+                <dl class="doc-where">
+                  ${doc.storedAt ? `<div><dt>${ICONS.pin}放在哪裡</dt><dd>${escapeHtml(doc.storedAt)}</dd></div>` : ''}
+                  ${doc.whoKnows ? `<div><dt>${ICONS.users}誰知道</dt><dd>${escapeHtml(doc.whoKnows)}</dd></div>` : ''}
+                </dl>
               ` : ''}
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--border);">

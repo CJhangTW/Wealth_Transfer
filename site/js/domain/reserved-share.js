@@ -18,6 +18,7 @@ export function evaluateReservedShares(caseData, options = {}) {
     return {
       id: h.id,
       label: h.label,
+      reservedOnly: Boolean(h.reservedOnly),
       assignedWan,
       pct,
       floorWan,

@@ -1,4 +1,4 @@
-import { ICONS, fmtWan, escapeHtml } from '../ui/icons.js';
+import { ICONS, fmtWan, escapeHtml, term } from '../ui/icons.js';
 import { redactPiiText } from '../domain/pii-gateway.js';
 
 const DEFAULT_GATEWAY_SAMPLE =
@@ -25,7 +25,7 @@ export function renderAgentAuditStage(container, { activeCase, missingDocs, agen
   let body = '';
   if (agentStep === 0) {
     body = `
-      <h3 style="margin-top:0;font-size:20px;color:var(--navy-deep);">兩段式資安防線：本機確定性預脫敏 → AI 語意整理</h3>
+      <h3 style="margin-top:0;font-size:20px;color:var(--navy-deep);">兩段式資安防線：本機確定性${term('預脫敏', 'redaction')} → AI 語意整理</h3>
       <div class="callout callout-navy" style="margin-bottom:16px;">
         ${ICONS.shield}
         <div>
@@ -57,7 +57,7 @@ export function renderAgentAuditStage(container, { activeCase, missingDocs, agen
     `;
   } else if (agentStep === 1) {
     body = `
-      <h3 style="margin-top:0;font-size:20px;color:var(--navy-deep);">資產市價 vs. 115 年遺產稅計稅基準</h3>
+      <h3 style="margin-top:0;font-size:20px;color:var(--navy-deep);">資產市價 vs. 115 年遺產稅${term('計稅基準', 'taxValue')}</h3>
       <p style="color:var(--ink-muted);margin-top:0;">台灣不動產係以土地公告現值＋房屋評定價格計稅，未上市股份以公司淨值估定。</p>
       ${renderLawChips(['tw-egta-art10'])}
       <div class="table-wrap" style="margin-top:14px;"><table>
@@ -90,6 +90,7 @@ export function renderAgentAuditStage(container, { activeCase, missingDocs, agen
             <strong style="font-size:15.5px;color:var(--navy-deep);">${escapeHtml(f.title)}</strong>
           </div>
           <p style="margin:0 0 8px;font-size:14px;color:var(--ink-muted);">${escapeHtml(f.detail)}</p>
+          ${f.trigger ? `<div class="trigger-line">${ICONS.zap}<span><strong>為什麼是你家：</strong>${escapeHtml(f.trigger)}</span></div>` : ''}
           <div>${renderLawChips(f.sources)}</div>
         </div>
       `
