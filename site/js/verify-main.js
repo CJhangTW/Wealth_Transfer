@@ -1,6 +1,7 @@
 import { calcTaiwanEstateTax } from './domain/tax-rules-2026.js';
 import { calculateEstateScenario } from './domain/tax-engine.js';
-import { evaluateReservedShares } from './domain/reserved-share.js';
+import { evaluateReservedShares, rebalanceCustomShares } from './domain/reserved-share.js';
+import { evaluateDynamicAuditFlags } from './domain/dynamic-audit.js';
 import { buildDispatchChecklist } from './domain/dispatch-plan.js';
 import { parseStageHash } from './core/router.js';
 import { escapeHtml } from './ui/icons.js';
@@ -88,6 +89,66 @@ async function run() {
         eq(list.some(i => i.party === 'corporate_legal'), true, '閉鎖性公司派工');
         eq(Boolean(legalSources.sources['tw-egta-art12-1']), true, '法源庫完整性');
         eq(parseStageHash('#/unknown'), 'collect', '未知路由容錯');
+      }
+    },
+    {
+      name: '全文件缺件連動（漏交戶籍暫停扣除額與 §1030-1、漏交意願書轉法定均分）',
+      fn: () => {
+        const missHouse = calculateEstateScenario(caseA, { enableSpouseClaim: true }, ['doc-a01']);
+        eq(missHouse.missingDocDelta.missingHouseholdDoc, true, '缺戶籍旗標');
+        eq(missHouse.reported.spouseDeductionWan, 0, '缺戶籍暫停配偶扣除');
+        eq(missHouse.reported.spouseClaimWan, 0, '缺戶籍暫停 §1030-1');
+        const missIntent = evaluateReservedShares(caseA, {}, ['doc-a08']);
+        eq(missIntent.missingIntentDoc, true, '缺意願書旗標');
+        eq(missIntent.allocationSource, 'statutory_fallback', '改依法定均分');
+      }
+    },
+    {
+      name: '家庭結構彈性變數（子女 0～5 人、無配偶與配偶婚後財產即時連動）',
+      fn: () => {
+        eq(calculateEstateScenario(caseA, {}, [], { adultChildren: 4 }).complete.taxWan, 195.2, '4 子女遺產稅');
+        eq(
+          calculateEstateScenario(caseA, { enableSpouseClaim: true }, [], { hasSpouse: false, adultChildren: 2 })
+            .complete.spouseClaimWan,
+          0,
+          '無配偶不適用 §1030-1'
+        );
+        eq(
+          calculateEstateScenario(caseA, {}, [], { hasSpouse: false, adultChildren: 0 }).family.adultChildren,
+          1,
+          '防呆阻擋無繼承人'
+        );
+      }
+    },
+    {
+      name: '動態繼承人名單與聯動自動平衡特留分滑桿（總和恆 100%）',
+      fn: () => {
+        const fourHeirs = evaluateReservedShares(caseA, { allocationMode: 'advisor' }, [], {
+          hasSpouse: true,
+          adultChildren: 3
+        });
+        eq(fourHeirs.heirs.length, 4, '3 子女共 4 位繼承人');
+        eq(fourHeirs.floorPct, 12.5, '4 人特留分底線 12.5%');
+        eq(fourHeirs.violated, false, '顧問方案全數合規');
+        const balanced = rebalanceCustomShares({ spouse: 34, son: 33, daughter: 33 }, 'son', 80, [
+          'spouse',
+          'son',
+          'daughter'
+        ]);
+        eq(Math.round((balanced.spouse + balanced.son + balanced.daughter) * 100) / 100, 100, '聯動總和 100%');
+      }
+    },
+    {
+      name: '階段 2 即時動態法稅紅旗與缺件盲區標記（全結論直連官方條文）',
+      fn: () => {
+        const liveMiss = evaluateDynamicAuditFlags(caseB, { missingDocs: ['doc-b06', 'doc-b07'] });
+        eq(liveMiss.counts.blindspot >= 2, true, '標記貸款與意願書盲區');
+        eq(liveMiss.display.rateLabel, '15%', '缺貸款即跳 15%');
+        eq(
+          liveMiss.flags.every(f => Array.isArray(f.sources) && f.sources.every(s => Boolean(legalSources.sources[s]))),
+          true,
+          '全數動態紅旗具備有效官方條文'
+        );
       }
     }
   ];

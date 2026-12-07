@@ -5,6 +5,7 @@ import path from 'node:path';
 import { calcTaiwanEstateTax } from '../site/js/domain/tax-rules-2026.js';
 import { calculateEstateScenario } from '../site/js/domain/tax-engine.js';
 import { evaluateReservedShares, rebalanceCustomShares } from '../site/js/domain/reserved-share.js';
+import { evaluateDynamicAuditFlags } from '../site/js/domain/dynamic-audit.js';
 import { buildDispatchChecklist } from '../site/js/domain/dispatch-plan.js';
 
 const ROOT = process.cwd();
@@ -253,4 +254,37 @@ test('Ticket 03: dynamic heirs, 0-child/no-spouse reserved shares, linked 100% r
   const violatedDispatch = buildDispatchChecklist(CASE_A, { allocationMode: 'custom' }, {}, customEval);
   const lawyer = violatedDispatch.find(d => d.party === 'lawyer');
   assert.ok(lawyer && lawyer.task.includes('特留分侵害預警'));
+});
+
+test('Ticket 04: dynamic audit flags stay synced with live tax/reserved shares and expose missing-doc blindspots with valid legal sources', () => {
+  const legalSources = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'site', 'data', 'legal-sources.json'), 'utf8')
+  );
+
+  // Case A baseline: cash gap + policy risk + 2yr gift + reserved share violation
+  const liveA = evaluateDynamicAuditFlags(CASE_A, {});
+  assert.equal(liveA.counts.blindspot, 0);
+  assert.ok(liveA.flags.some(f => f.id === 'cash-liquidity-gap' && f.title.includes('206.4')));
+  assert.ok(liveA.flags.some(f => f.id === 'risk-reserved-share' && f.title.includes('16.67%')));
+
+  // Case A missing household + policy + intent => 3 blindspots
+  const missA = evaluateDynamicAuditFlags(CASE_A, { missingDocs: ['doc-a01', 'doc-a06', 'doc-a08'] });
+  assert.ok(missA.flags.some(f => f.id === 'blindspot-household'));
+  assert.ok(missA.flags.some(f => f.id === 'blindspot-policy-a5'));
+  assert.ok(missA.flags.some(f => f.id === 'blindspot-intent'));
+
+  // Case B missing debt proof => 15% bracket jump flag + debt blindspot
+  const missB = evaluateDynamicAuditFlags(CASE_B, { missingDocs: ['doc-b06'] });
+  assert.ok(missB.flags.some(f => f.id === 'tax-bracket-jump' && f.title.includes('15%')));
+  assert.ok(missB.flags.some(f => f.id === 'blindspot-debt-d1'));
+
+  // Every generated flag binds at least one valid official sourceId
+  for (const res of [liveA, missA, missB]) {
+    for (const flag of res.flags) {
+      assert.ok(Array.isArray(flag.sources) && flag.sources.length > 0, `flag ${flag.id} missing sources`);
+      for (const sid of flag.sources) {
+        assert.ok(legalSources.sources[sid], `unknown legal sourceId ${sid} on flag ${flag.id}`);
+      }
+    }
+  }
 });

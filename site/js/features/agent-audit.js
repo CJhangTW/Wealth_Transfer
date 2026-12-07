@@ -1,15 +1,30 @@
 import { ICONS, fmtWan, escapeHtml } from '../ui/icons.js';
 import { redactPiiText } from '../domain/pii-gateway.js';
+import { evaluateDynamicAuditFlags } from '../domain/dynamic-audit.js';
+import { findDocumentByRole } from '../domain/tax-engine.js';
 
 const DEFAULT_GATEWAY_SAMPLE =
   '戶長林大明，身分證 A123456789，手機 0912-345-678，台銀帳戶 004-1234-5678-901。去年 64 歲一次躉繳壽險 700 萬，前年匯給長子頭期款 300 萬，名下另有房貸 500 萬。';
 
-export function renderAgentAuditStage(container, { activeCase, missingDocs, agentStep, legalSources, store, drawer }) {
+export function renderAgentAuditStage(
+  container,
+  { activeCase, missingDocs, familyOverrides, sandboxOptions, agentStep, legalSources, store, drawer }
+) {
   const sourceMap = (legalSources && legalSources.sources) || {};
+  const auditLive = evaluateDynamicAuditFlags(activeCase, {
+    sandboxOptions,
+    missingDocs,
+    familyOverrides
+  });
+  const householdDoc = findDocumentByRole(activeCase, 'household');
+  const intentDoc = findDocumentByRole(activeCase, 'intent');
+  const missHousehold = Boolean(householdDoc && missingDocs.includes(householdDoc.id));
+  const missIntent = Boolean(intentDoc && missingDocs.includes(intentDoc.id));
+
   const steps = [
     { t: '1. 本機預脫敏與 PII 閘道', s: '先程式遮罩敏感個資，再送 AI 整理' },
     { t: '2. 市價與稅法估價對照', s: '區分實價、公告現值與公司淨值' },
-    { t: '3. 法稅紅旗與原始法條', s: '每條結論直連全國法規資料庫' },
+    { t: '3. 即時法稅紅旗與盲區', s: '隨參數與缺件同步・直連官方條文' },
     { t: '4. 資深顧問人工覆核點', s: '界定 AI 與執業專家判斷界線' }
   ];
 
@@ -61,7 +76,7 @@ export function renderAgentAuditStage(container, { activeCase, missingDocs, agen
       <p style="color:var(--ink-muted);margin-top:0;">台灣不動產係以土地公告現值＋房屋評定價格計稅，未上市股份以公司淨值估定。</p>
       ${renderLawChips(['tw-egta-art10'])}
       <div class="table-wrap" style="margin-top:14px;"><table>
-        <thead><tr><th>資產／負債項目</th><th class="right">市價估算（萬）</th><th class="right">遺產稅計稅值（萬）</th><th>檢核狀態</th></tr></thead>
+        <thead><tr><th>資產／負債／非金額文件項目</th><th class="right">市價估算（萬）</th><th class="right">遺產稅計稅值（萬）</th><th>檢核狀態</th></tr></thead>
         <tbody>
           ${activeCase.assets
             .map(a => {
@@ -75,25 +90,91 @@ export function renderAgentAuditStage(container, { activeCase, missingDocs, agen
               return `<tr style="${miss ? 'opacity:0.45;text-decoration:line-through;' : ''}"><td>減：${escapeHtml(d.name)}</td><td class="right num">-${fmtWan(d.amountWan)}</td><td class="right num"><strong>-${fmtWan(d.amountWan)}</strong></td><td>${miss ? `<span class="badge badge-danger">${ICONS.alert}缺證明未扣</span>` : `<span class="badge badge-ok">${ICONS.check}可扣除</span>`}</td></tr>`;
             })
             .join('')}
+          ${householdDoc ? `
+            <tr style="${missHousehold ? 'background:var(--danger-soft);' : ''}">
+              <td>非金額佐證：${escapeHtml(householdDoc.name)}（${auditLive.family.hasSpouse ? '有配偶' : '無配偶'}、成年子女 ${auditLive.family.adultChildren} 人）</td>
+              <td class="right num">—</td>
+              <td class="right num"><strong>${missHousehold ? '暫停扣除' : `扣除 ${fmtWan(auditLive.display.spouseDeductionWan + auditLive.display.childDeductionWan)} 萬`}</strong></td>
+              <td>${missHousehold ? `<span class="badge badge-danger">${ICONS.alert}缺戶籍・暫停扣除額</span>` : `<span class="badge badge-ok">${ICONS.check}法定舉證完成</span>`}</td>
+            </tr>
+          ` : ''}
+          ${intentDoc ? `
+            <tr style="${missIntent ? 'background:var(--gold-soft);' : ''}">
+              <td>非金額佐證：${escapeHtml(intentDoc.name)}</td>
+              <td class="right num">—</td>
+              <td class="right num">—</td>
+              <td>${missIntent ? `<span class="badge badge-gold">${ICONS.alert}缺意願書・特留分盲區</span>` : `<span class="badge badge-ok">${ICONS.check}已納入特留分檢核</span>`}</td>
+            </tr>
+          ` : ''}
         </tbody>
       </table></div>
     `;
   } else if (agentStep === 2) {
+    const levelStyle = level => {
+      if (level === 'blindspot') {
+        return {
+          border: '1px dashed #D97706',
+          left: '4px solid #B91C1C',
+          bg: '#FFFBF2',
+          badgeClass: 'badge-danger',
+          badgeText: '缺件盲區・未揭露風險'
+        };
+      }
+      if (level === 'danger') {
+        return {
+          border: '1px solid var(--border)',
+          left: '4px solid var(--danger)',
+          bg: 'var(--bg-white)',
+          badgeClass: 'badge-danger',
+          badgeText: '高風險紅旗'
+        };
+      }
+      if (level === 'warn') {
+        return {
+          border: '1px solid var(--border)',
+          left: '4px solid var(--gold)',
+          bg: 'var(--bg-white)',
+          badgeClass: 'badge-gold',
+          badgeText: '法規留意'
+        };
+      }
+      return {
+        border: '1px solid var(--border)',
+        left: '4px solid var(--ok)',
+        bg: '#F8FDF9',
+        badgeClass: 'badge-ok',
+        badgeText: '已達合規／風險緩解'
+      };
+    };
+
     body = `
-      <h3 style="margin-top:0;font-size:20px;color:var(--navy-deep);">法稅紅旗稽核清單（點擊任一法條查閱官方原文）</h3>
-      ${activeCase.redFlags
-        .map(
-          f => `
-        <div style="padding:16px 18px;border:1px solid var(--border);border-left:4px solid ${f.level === 'danger' ? 'var(--danger)' : 'var(--gold)'};border-radius:6px;margin-bottom:12px;">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px;">
-            <span class="badge ${f.level === 'danger' ? 'badge-danger' : 'badge-gold'}">${f.level === 'danger' ? '高風險紅旗' : '法規留意'}</span>
-            <strong style="font-size:15.5px;color:var(--navy-deep);">${escapeHtml(f.title)}</strong>
-          </div>
-          <p style="margin:0 0 8px;font-size:14px;color:var(--ink-muted);">${escapeHtml(f.detail)}</p>
-          <div>${renderLawChips(f.sources)}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+        <h3 style="margin:0;font-size:20px;color:var(--navy-deep);">即時法稅紅旗與缺件盲區清單（直連全國法規資料庫）</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${auditLive.counts.danger > 0 ? `<span class="badge badge-danger">${ICONS.alert}高風險 ${auditLive.counts.danger}</span>` : ''}
+          ${auditLive.counts.blindspot > 0 ? `<span class="badge badge-gold">${ICONS.alert}缺件盲區 ${auditLive.counts.blindspot}</span>` : ''}
+          ${auditLive.counts.warn > 0 ? `<span class="badge badge-navy">法規留意 ${auditLive.counts.warn}</span>` : ''}
+          ${auditLive.counts.ok > 0 ? `<span class="badge badge-ok">${ICONS.check}已緩解 ${auditLive.counts.ok}</span>` : ''}
         </div>
-      `
-        )
+      </div>
+
+      ${auditLive.flags
+        .map(f => {
+          const st = levelStyle(f.level);
+          return `
+          <div style="padding:16px 18px;border:${st.border};border-left:${st.left};background:${st.bg};border-radius:6px;margin-bottom:12px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                <span class="badge ${st.badgeClass}">${st.badgeText}</span>
+                <strong style="font-size:15.5px;color:var(--navy-deep);">${escapeHtml(f.title)}</strong>
+              </div>
+              ${f.relatedDocId ? `<button class="btn btn-outline btn-sm" data-restore-doc="${escapeHtml(f.relatedDocId)}">一鍵補交此件</button>` : ''}
+            </div>
+            <p style="margin:0 0 8px;font-size:14px;color:var(--ink-muted);">${escapeHtml(f.detail)}</p>
+            <div>${renderLawChips(f.sources)}</div>
+          </div>
+        `;
+        })
         .join('')}
     `;
   } else {
@@ -115,7 +196,7 @@ export function renderAgentAuditStage(container, { activeCase, missingDocs, agen
   }
 
   container.innerHTML = `
-    ${missingDocs.length > 0 ? `<div class="callout callout-danger" role="alert">${ICONS.alert}<div>偵測到階段 1 模擬缺件（${missingDocs.length} 份），估價表與階段 3 沙盤已同步揭露缺件誤差。</div></div>` : ''}
+    ${missingDocs.length > 0 ? `<div class="callout callout-danger" role="alert">${ICONS.alert}<div>偵測到階段 1 模擬缺件（${missingDocs.length} 份），估價表、即時紅旗盲區與階段 3 主 KPI 已同步反映最新偏差（預估遺產稅 ${fmtWan(auditLive.display.taxWan)} 萬，與全件基準相差 ${auditLive.missingDocDelta.taxDiffWan > 0 ? '+' : ''}${fmtWan(auditLive.missingDocDelta.taxDiffWan)} 萬）。</div></div>` : ''}
     <div class="agent-tabs" role="tablist" aria-label="本機 AI 處理階段">
       ${steps
         .map(
@@ -168,6 +249,9 @@ export function renderAgentAuditStage(container, { activeCase, missingDocs, agen
     };
   }
 
+  container.querySelectorAll('[data-restore-doc]').forEach(btn => {
+    btn.onclick = () => store.toggleMissingDoc(btn.dataset.restoreDoc);
+  });
   container.querySelectorAll('[data-agent-step]').forEach(btn => {
     btn.onclick = () => store.setAgentStep(Number(btn.dataset.agentStep));
   });
