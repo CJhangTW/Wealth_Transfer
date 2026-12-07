@@ -8,7 +8,7 @@ const DEFAULT_GATEWAY_SAMPLE =
 
 export function renderAgentAuditStage(
   container,
-  { activeCase, missingDocs, familyOverrides, sandboxOptions, agentStep, legalSources, store, drawer }
+  { activeCase, missingDocs, familyOverrides, sandboxOptions, agentStep, legalSources, store, drawer, aiModal }
 ) {
   const sourceMap = (legalSources && legalSources.sources) || {};
   const auditLive = evaluateDynamicAuditFlags(activeCase, {
@@ -196,6 +196,12 @@ export function renderAgentAuditStage(
   }
 
   container.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+      <span style="font-size:13.5px;color:var(--ink-muted);">點選下方四步驟檢視「預脫敏 → 估價 → 即時紅旗盲區 → 顧問覆核」完整證據鏈</span>
+      <button type="button" class="btn btn-outline btn-sm" id="stageAiDeepDiveBtn">
+        ${ICONS.cpu}本階段 AI 落地深化
+      </button>
+    </div>
     ${missingDocs.length > 0 ? `<div class="callout callout-danger" role="alert">${ICONS.alert}<div>偵測到階段 1 模擬缺件（${missingDocs.length} 份），估價表、即時紅旗盲區與階段 3 主 KPI 已同步反映最新偏差（預估遺產稅 ${fmtWan(auditLive.display.taxWan)} 萬，與全件基準相差 ${auditLive.missingDocDelta.taxDiffWan > 0 ? '+' : ''}${fmtWan(auditLive.missingDocDelta.taxDiffWan)} 萬）。</div></div>` : ''}
     <div class="agent-tabs" role="tablist" aria-label="本機 AI 處理階段">
       ${steps
@@ -260,6 +266,10 @@ export function renderAgentAuditStage(
   });
   const backBtn = container.querySelector('#backCollectBtn');
   if (backBtn) backBtn.onclick = () => store.setStage('collect');
+  const deepDiveBtn = container.querySelector('#stageAiDeepDiveBtn');
+  if (deepDiveBtn && aiModal) {
+    deepDiveBtn.onclick = () => aiModal.openStage('audit');
+  }
   const nextBtn = container.querySelector('#toSandboxBtn');
   if (nextBtn) {
     nextBtn.onclick = () => {

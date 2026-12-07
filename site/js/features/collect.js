@@ -1,6 +1,6 @@
 import { ICONS, escapeHtml } from '../ui/icons.js';
 
-export function renderCollectStage(container, { activeCase, missingDocs, store, drawer }) {
+export function renderCollectStage(container, { activeCase, missingDocs, store, drawer, aiModal }) {
   const totalDocs = activeCase.documents.length;
   const missingList = activeCase.documents.filter(d => missingDocs.includes(d.id));
   const submittedCount = totalDocs - missingList.length;
@@ -17,6 +17,9 @@ export function renderCollectStage(container, { activeCase, missingDocs, store, 
         <span style="font-size:13px;color:var(--ink-muted);">點擊任一卡片「模擬未繳交」即可即時觀察階段 2 稽核與階段 3 算稅影響</span>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="btn btn-outline btn-sm" id="stageAiDeepDiveBtn">
+          ${ICONS.cpu}本階段 AI 落地深化
+        </button>
         ${classicDoc ? `
           <button class="btn ${isClassicOnly ? 'btn-navy' : 'btn-outline'} btn-sm" id="classicMissingBtn">
             ${isClassicOnly ? '經典漏件模擬中' : '一鍵測試經典漏件'}
@@ -113,6 +116,10 @@ export function renderCollectStage(container, { activeCase, missingDocs, store, 
   const restoreBtn = container.querySelector('#restoreAllDocsBtn');
   if (restoreBtn) {
     restoreBtn.onclick = () => store.clearMissingDocs();
+  }
+  const deepDiveBtn = container.querySelector('#stageAiDeepDiveBtn');
+  if (deepDiveBtn && aiModal) {
+    deepDiveBtn.onclick = () => aiModal.openStage('collect');
   }
   const nextBtn = container.querySelector('#toAuditBtn');
   if (nextBtn) {

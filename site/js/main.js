@@ -2,9 +2,11 @@ import { loadAppData } from './core/content-loader.js';
 import { createStore, getSafeStorage } from './core/store.js';
 import { bindHashRouter } from './core/router.js';
 import { createCitationDrawer } from './ui/citation-drawer.js';
+import { createAiModal } from './ui/ai-modal.js';
 import { escapeHtml } from './ui/icons.js';
 import { renderMarketBand } from './features/market-band.js';
 import { renderScenarioBar } from './features/scenario-bar.js';
+import { renderGovernanceBand } from './features/governance-band.js';
 import { renderCollectStage } from './features/collect.js';
 import { renderAgentAuditStage } from './features/agent-audit.js';
 import { renderAdvisorSandboxStage } from './features/advisor-sandbox.js';
@@ -23,6 +25,30 @@ async function bootstrap() {
       document.getElementById('overlay'),
       document.getElementById('drawerContent'),
       data.legalSources
+    );
+
+    let governanceTab = 'comparison';
+    const renderGovernance = () => {
+      renderGovernanceBand(document.getElementById('governanceBand'), {
+        activeTab: governanceTab,
+        onSelectTab: tab => {
+          governanceTab = tab;
+          renderGovernance();
+        }
+      });
+    };
+
+    const aiModal = createAiModal(
+      document.getElementById('aiModalOverlay'),
+      document.getElementById('aiModalDialog'),
+      {
+        onJumpBlueprint: tab => {
+          governanceTab = tab || 'roadmap';
+          renderGovernance();
+          const rolesEl = document.getElementById('roles');
+          if (rolesEl) rolesEl.scrollIntoView({ behavior: 'smooth' });
+        }
+      }
     );
 
     const renderToolbar = () => {
@@ -92,7 +118,7 @@ async function bootstrap() {
 
       if (state.stage === 'collect') {
         delete workspaceBody.dataset.sandboxCase;
-        renderCollectStage(workspaceBody, { activeCase, missingDocs, familyOverrides, store, drawer });
+        renderCollectStage(workspaceBody, { activeCase, missingDocs, familyOverrides, store, drawer, aiModal });
       } else if (state.stage === 'audit') {
         delete workspaceBody.dataset.sandboxCase;
         renderAgentAuditStage(workspaceBody, {
@@ -103,7 +129,8 @@ async function bootstrap() {
           agentStep: state.agentStep,
           legalSources: data.legalSources,
           store,
-          drawer
+          drawer,
+          aiModal
         });
       } else {
         renderAdvisorSandboxStage(workspaceBody, {
@@ -112,7 +139,8 @@ async function bootstrap() {
           familyOverrides,
           sandboxOptions,
           store,
-          drawer
+          drawer,
+          aiModal
         });
       }
     };
@@ -132,6 +160,7 @@ async function bootstrap() {
       a.onclick = () => store.setStage(a.dataset.jump);
     });
 
+    renderGovernance();
     render();
   } catch (err) {
     workspaceBody.innerHTML = `<div class="callout callout-danger" role="alert"><div>載入靜態資料失敗：${escapeHtml(err.message)}。請以 HTTP 伺服器（如 <code>python -m http.server 8000</code>）開啟 <code>/site/</code>，勿以 <code>file://</code> 直接開啟。</div></div>`;

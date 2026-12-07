@@ -287,7 +287,7 @@ function patchReservedCardInPlace(reservedCard, reserved) {
 
 export function renderAdvisorSandboxStage(
   container,
-  { activeCase, missingDocs, familyOverrides, sandboxOptions, store, drawer }
+  { activeCase, missingDocs, familyOverrides, sandboxOptions, store, drawer, aiModal }
 ) {
   const baseline = calculateEstateScenario(activeCase, {}, [], familyOverrides).complete;
   const { complete, reported, family, missingDocDelta } = calculateEstateScenario(
@@ -465,8 +465,11 @@ export function renderAdvisorSandboxStage(
       </div>
     </div>
 
-    <div style="margin-top:24px;">
+    <div style="margin-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
       <button class="btn btn-outline" id="backAuditBtn">返回階段 2 本機 AI 法稅稽核</button>
+      <button type="button" class="btn btn-outline btn-sm" id="stageAiDeepDiveBtn">
+        ${ICONS.cpu}本階段 AI 落地深化
+      </button>
     </div>
   `;
 
@@ -497,4 +500,8 @@ export function renderAdvisorSandboxStage(
   if (fixBtn) fixBtn.onclick = () => store.clearMissingDocs();
   const backBtn = container.querySelector('#backAuditBtn');
   if (backBtn) backBtn.onclick = () => store.setStage('audit');
+  const deepDiveBtn = container.querySelector('#stageAiDeepDiveBtn');
+  if (deepDiveBtn && aiModal) {
+    deepDiveBtn.onclick = () => aiModal.openStage('sandbox');
+  }
 }
