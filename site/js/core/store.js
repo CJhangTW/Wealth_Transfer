@@ -97,6 +97,10 @@ export function createStore({
       state.missingByCase[state.activeCaseId] = list;
       notify();
     },
+    setMissingDocs(docIds) {
+      state.missingByCase[state.activeCaseId] = [...new Set((docIds || []).filter(Boolean))];
+      notify();
+    },
     clearMissingDocs() {
       state.missingByCase[state.activeCaseId] = [];
       notify();

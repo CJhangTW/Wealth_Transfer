@@ -16,7 +16,10 @@ test('publishAllCases validates and publishes Case A and Case B cleanly with zer
   );
   assert.equal(caseA.marketTotalWan, 6800);
   assert.equal(caseA.documents.length, 8);
-  assert.ok(caseA.documents.find(d => d.id === 'doc-a07' && d.toggleable === true));
+  assert.ok(caseA.documents.every(d => d.toggleable === true && d.missingImpact.length > 0));
+  assert.ok(caseA.documents.find(d => d.id === 'doc-a01' && d.docRole === 'household'));
+  assert.ok(caseA.documents.find(d => d.id === 'doc-a07' && d.classicMissing === true));
+  assert.ok(caseA.documents.find(d => d.id === 'doc-a08' && d.docRole === 'intent'));
   assert.ok(caseA.redFlags.length >= 4);
   assert.ok(caseA.advisorHitl.length >= 2);
 
@@ -25,7 +28,10 @@ test('publishAllCases validates and publishes Case A and Case B cleanly with zer
   );
   assert.equal(caseB.marketTotalWan, 9800);
   assert.equal(caseB.documents.length, 7);
-  assert.ok(caseB.documents.find(d => d.id === 'doc-b06' && d.toggleable === true));
+  assert.ok(caseB.documents.every(d => d.toggleable === true && d.missingImpact.length > 0));
+  assert.ok(caseB.documents.find(d => d.id === 'doc-b01' && d.docRole === 'household'));
+  assert.ok(caseB.documents.find(d => d.id === 'doc-b06' && d.classicMissing === true));
+  assert.ok(caseB.documents.find(d => d.id === 'doc-b07' && d.docRole === 'intent'));
   assert.equal(caseB.debts.length, 1);
   assert.equal(caseB.debts[0].amountWan, 500);
   assert.ok(caseB.redFlags.length >= 3);

@@ -1,10 +1,29 @@
 import { TAX_RULES_2026, calcTaiwanEstateTax, round2 } from './tax-rules-2026.js';
 
+export function findDocumentByRole(caseData, role) {
+  const docs = (caseData && caseData.documents) || [];
+  const byRole = docs.find(d => d.docRole === role);
+  if (byRole) return byRole;
+  if (role === 'household') {
+    return docs.find(d => d.category === '身分與親屬' || (d.name && d.name.includes('戶籍')));
+  }
+  if (role === 'intent') {
+    return docs.find(d => d.category === '分配意願' || (d.name && d.name.includes('分配意願')));
+  }
+  return null;
+}
+
 function computeSingle(caseData, options, missingDocIds) {
   const opts = options || {};
   const missingSet = new Set(missingDocIds || []);
 
+  const householdDoc = findDocumentByRole(caseData, 'household');
+  const intentDoc = findDocumentByRole(caseData, 'intent');
+  const missingHouseholdDoc = Boolean(householdDoc && missingSet.has(householdDoc.id));
+  const missingIntentDoc = Boolean(intentDoc && missingSet.has(intentDoc.id));
+
   let taxableGrossWan = 0;
+  let marketGrossWan = 0;
   let maritalTaxAssetsWan = 0;
   let liquidStockWan = 0;
   let availableCashWan = 0;
@@ -12,14 +31,16 @@ function computeSingle(caseData, options, missingDocIds) {
   for (const asset of caseData.assets || []) {
     if (missingSet.has(asset.sourceDocId)) continue;
     let taxVal = Number(asset.taxWan) || 0;
+    const marketVal = Number(asset.marketWan) || 0;
     if (asset.category === 'insurance_risk' && opts.restructurePolicy) {
       taxVal = 0;
-      availableCashWan += Number(asset.marketWan) || 0;
+      availableCashWan += marketVal;
     }
     taxableGrossWan += taxVal;
+    marketGrossWan += marketVal;
     if (asset.marital) maritalTaxAssetsWan += taxVal;
     if (asset.liquidStock) liquidStockWan += taxVal;
-    if (asset.category === 'cash') availableCashWan += Number(asset.marketWan) || 0;
+    if (asset.category === 'cash') availableCashWan += marketVal;
   }
 
   let debtDeductionWan = 0;
@@ -38,14 +59,18 @@ function computeSingle(caseData, options, missingDocIds) {
 
   const decedentMaritalNetWan = Math.max(0, maritalTaxAssetsWan - debtDeductionWan);
   const spouseMaritalWan = Number(caseData.spouseMaritalWan) || 0;
-  const spouseClaimWan = opts.enableSpouseClaim
-    ? round2(Math.max(0, (decedentMaritalNetWan - spouseMaritalWan) / 2))
-    : 0;
+  const spouseClaimWan =
+    opts.enableSpouseClaim && !missingHouseholdDoc
+      ? round2(Math.max(0, (decedentMaritalNetWan - spouseMaritalWan) / 2))
+      : 0;
 
-  const childDeductionWan = (Number(caseData.adultChildren) || 0) * TAX_RULES_2026.adultChildDeductionWan;
+  const spouseDeductionWan = missingHouseholdDoc ? 0 : TAX_RULES_2026.spouseDeductionWan;
+  const childDeductionWan = missingHouseholdDoc
+    ? 0
+    : (Number(caseData.adultChildren) || 0) * TAX_RULES_2026.adultChildDeductionWan;
   const baseDeductionsWan =
     TAX_RULES_2026.estateExemptionWan +
-    TAX_RULES_2026.spouseDeductionWan +
+    spouseDeductionWan +
     childDeductionWan +
     TAX_RULES_2026.funeralDeductionWan;
 
@@ -53,19 +78,32 @@ function computeSingle(caseData, options, missingDocIds) {
   const netTaxableWan = round2(Math.max(0, taxableGrossWan - totalDeductionsWan));
   const { taxWan, rateLabel, bracketText } = calcTaiwanEstateTax(netTaxableWan);
   const liquidityGapWan = round2(Math.max(0, taxWan - availableCashWan));
+  const marketNetWan = round2(Math.max(0, marketGrossWan - debtDeductionWan));
+
+  const baseDeductionLabel = missingHouseholdDoc
+    ? '減：免稅額 1,333＋喪葬 138（缺戶籍證明，暫不計配偶與子女扣除額）'
+    : `減：免稅額 1,333＋配偶 ${spouseDeductionWan}＋子女 ${childDeductionWan}＋喪葬 138`;
+
+  const spouseClaimLabel = missingHouseholdDoc
+    ? '減：配偶剩餘財產差額分配（缺戶籍證明暫無法舉證）'
+    : '減：配偶剩餘財產差額分配（民法 §1030-1）';
 
   const formulaSteps = [
     { label: `遺產計稅總額（已扣分年贈與 ${actualGiftWan} 萬）`, amountWan: taxableGrossWan },
-    { label: `減：免稅額 1,333＋配偶 553＋子女 ${childDeductionWan}＋喪葬 138`, amountWan: -baseDeductionsWan },
+    { label: baseDeductionLabel, amountWan: -baseDeductionsWan },
     ...(debtDeductionWan > 0 ? [{ label: '減：生前未償債務（遺贈稅法 §17）', amountWan: -debtDeductionWan }] : []),
-    { label: '減：配偶剩餘財產差額分配（民法 §1030-1）', amountWan: -spouseClaimWan },
+    { label: spouseClaimLabel, amountWan: -spouseClaimWan },
     { label: '課稅遺產淨額', amountWan: netTaxableWan, emphasis: true },
     { label: `應納遺產稅（${bracketText}）`, amountWan: taxWan, emphasis: true }
   ];
 
   return {
     taxableGrossWan,
+    marketGrossWan: round2(marketGrossWan),
+    marketNetWan,
     actualGiftWan,
+    spouseDeductionWan,
+    childDeductionWan,
     baseDeductionsWan,
     debtDeductionWan,
     spouseClaimWan,
@@ -76,6 +114,8 @@ function computeSingle(caseData, options, missingDocIds) {
     bracketText,
     availableCashWan: round2(availableCashWan),
     liquidityGapWan,
+    missingHouseholdDoc,
+    missingIntentDoc,
     formulaSteps
   };
 }
@@ -86,6 +126,7 @@ export function calculateEstateScenario(caseData, options = {}, missingDocIds = 
   const reported = cleanMissing.length > 0 ? computeSingle(caseData, options, cleanMissing) : complete;
 
   const taxDiffWan = round2(reported.taxWan - complete.taxWan);
+  const cashGapDiffWan = round2(reported.liquidityGapWan - complete.liquidityGapWan);
   const warnings = [];
   if (cleanMissing.length > 0) {
     for (const docId of cleanMissing) {
@@ -101,7 +142,11 @@ export function calculateEstateScenario(caseData, options = {}, missingDocIds = 
     reported,
     missingDocDelta: {
       hasMissingDocs: cleanMissing.length > 0,
+      missingCount: cleanMissing.length,
       taxDiffWan,
+      cashGapDiffWan,
+      missingHouseholdDoc: reported.missingHouseholdDoc,
+      missingIntentDoc: reported.missingIntentDoc,
       warnings
     }
   };

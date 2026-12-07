@@ -99,6 +99,8 @@ export function buildCaseBundleFromDir(caseDir) {
     return {
       id: doc.id,
       category: doc.category,
+      docRole: doc.docRole || 'asset',
+      classicMissing: Boolean(doc.classicMissing),
       name: doc.name,
       toggleable: Boolean(doc.toggleable),
       missingImpact: doc.missingImpact || '',

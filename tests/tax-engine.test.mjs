@@ -147,3 +147,26 @@ test('Polish #3 & #5: formula label scales dynamically with adultChildren and Ca
   assert.ok(cpaItem.task.includes('未償債務'), `expected debt task, got: ${cpaItem.task}`);
   assert.equal(cpaItem.task.includes('244'), false, 'should not mention annual gift when annualGiftYears is 0');
 });
+
+test('Ticket 01: missing household doc suspends spouse/child deductions & §1030-1; missing intent falls back to statutory shares', () => {
+  const missHousehold = calculateEstateScenario(CASE_A, { enableSpouseClaim: true }, ['doc-a01']);
+  assert.equal(missHousehold.missingDocDelta.missingHouseholdDoc, true);
+  assert.equal(missHousehold.reported.spouseDeductionWan, 0);
+  assert.equal(missHousehold.reported.childDeductionWan, 0);
+  assert.equal(missHousehold.reported.spouseClaimWan, 0);
+  assert.equal(missHousehold.reported.baseDeductionsWan, 1471);
+  assert.equal(missHousehold.reported.netTaxableWan, 2729);
+  assert.equal(missHousehold.reported.taxWan, 272.9);
+  assert.equal(missHousehold.complete.taxWan, 41.4);
+
+  const missCash = calculateEstateScenario(CASE_A, {}, ['doc-a05']);
+  assert.equal(missCash.reported.availableCashWan, 0);
+  assert.equal(missCash.reported.liquidityGapWan, 186.4);
+
+  const missIntent = evaluateReservedShares(CASE_A, { enableAdvisorAllocation: false }, ['doc-a08']);
+  assert.equal(missIntent.missingIntentDoc, true);
+  assert.equal(missIntent.allocationSource, 'statutory_fallback');
+  assert.equal(missIntent.violated, false);
+  assert.equal(missIntent.heirs.length, 3);
+  assert.ok(missIntent.heirs.every(h => Math.abs(h.pct - 33.33) <= 0.05));
+});
