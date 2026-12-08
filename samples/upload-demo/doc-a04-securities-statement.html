@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8" />
+<title>證券存摺庫存資料（虛構示範文件）</title>
+<style>
+  @page { size: A4 landscape; margin: 14mm 14mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #111; font-size: 11pt; margin: 0; }
+  .page { position: relative; page-break-after: always; min-height: 170mm; }
+  .page:last-child { page-break-after: auto; }
+  .sample-banner { border: 1.5px solid #B42318; color: #B42318; font-size: 9.5pt; padding: 4px 8px; margin-bottom: 10px; display: inline-block; }
+  h1 { font-size: 17pt; text-align: center; margin: 4px 0 12px; letter-spacing: 2px; }
+  .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 24px; font-size: 10.5pt; margin-bottom: 10px; }
+  h2 { font-size: 12pt; margin: 12px 0 6px; border-left: 4px solid #333; padding-left: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  th, td { border: 1px solid #555; padding: 4px 6px; }
+  th { background: #E9ECEF; font-weight: 700; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .total { text-align: right; font-weight: 700; margin-top: 6px; }
+  .note { font-size: 9pt; color: #444; margin-top: 6px; }
+  .tdcc { font-size: 8pt; color: #777; margin-top: 10px; word-break: break-all; }
+  .watermark { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg);
+    font-size: 54pt; color: rgba(180, 35, 24, 0.10); font-weight: 700; white-space: nowrap; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div class="watermark">虛構示範文件 SAMPLE</div>
+  <div class="sample-banner">虛構示範文件｜僅供錄影與上傳去識別化展示，所有人名、證號、帳號、地址皆為虛構</div>
+  <h1>證券存摺庫存資料</h1>
+  <div class="meta">
+    <div>檔案產製時間：115年12月08日 20:20</div>
+    <div>證券商名稱：示範證券大安分公司</div>
+    <div>證商代號：9999</div>
+    <div>開戶日期：98年3月16日</div>
+    <div>帳號：99990123456</div>
+    <div>戶名：林志國</div>
+    <div>身分證字號：A123456789</div>
+    <div>聯絡手機：0912-345-678</div>
+    <div>通訊地址：臺北市大安區示範路100號8樓</div>
+    <div>頁次：1</div>
+  </div>
+
+  <h2>證券存摺庫存資料－普通餘額</h2>
+  <table>
+    <thead>
+      <tr><th>項次</th><th>證券代號</th><th>證券名稱</th><th>餘額</th><th>幣別</th><th>收盤價</th><th>收盤價日期</th><th>市值</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">1</td><td>0050</td><td>元大台灣50</td><td class="num">36,000</td><td>TWD</td><td class="num">91.3</td><td>2026/12/08</td><td class="num">3,286,800</td></tr>
+      <tr><td class="num">2</td><td>2330</td><td>台積電</td><td class="num">1,000</td><td>TWD</td><td class="num">2,130</td><td>2026/12/08</td><td class="num">2,130,000</td></tr>
+      <tr><td class="num">3</td><td>00935</td><td>野村臺灣新科技50</td><td class="num">22,000</td><td>TWD</td><td class="num">45.38</td><td>2026/12/08</td><td class="num">998,360</td></tr>
+      <tr><td class="num">4</td><td>2303</td><td>聯電</td><td class="num">7,000</td><td>TWD</td><td class="num">88.9</td><td>2026/12/08</td><td class="num">622,300</td></tr>
+      <tr><td class="num">5</td><td>009816</td><td>凱基台灣TOP50</td><td class="num">86,306</td><td>TWD</td><td class="num">13.47</td><td>2026/12/08</td><td class="num">1,162,542</td></tr>
+      <tr><td class="num">6</td><td>2882</td><td>國泰金</td><td class="num">15,000</td><td>TWD</td><td class="num">95.3</td><td>2026/12/08</td><td class="num">1,429,500</td></tr>
+      <tr><td class="num">7</td><td>2885</td><td>元大金</td><td class="num">16,000</td><td>TWD</td><td class="num">61.8</td><td>2026/12/08</td><td class="num">988,800</td></tr>
+      <tr><td class="num">8</td><td>2880</td><td>華南金</td><td class="num">23,000</td><td>TWD</td><td class="num">42.2</td><td>2026/12/08</td><td class="num">970,600</td></tr>
+      <tr><td class="num">9</td><td>2890</td><td>永豐金</td><td class="num">19,000</td><td>TWD</td><td class="num">37.35</td><td>2026/12/08</td><td class="num">709,650</td></tr>
+      <tr><td class="num">10</td><td>2883</td><td>凱基金</td><td class="num">23,981</td><td>TWD</td><td class="num">29.25</td><td>2026/12/08</td><td class="num">701,444</td></tr>
+    </tbody>
+  </table>
+  <div class="total">累計市值：12,999,996</div>
+  <div class="note">因上市、上櫃與興櫃股票之收盤時間各不相同，如本公司尚未收到當天的收盤價，將暫以「前一日收盤價」為市值計算的基準。</div>
+  <div class="tdcc">臺灣集中保管結算所99990123456115年12月08日 20:20產製</div>
+</section>
+
+<section class="page">
+  <div class="watermark">虛構示範文件 SAMPLE</div>
+  <div class="sample-banner">虛構示範文件｜僅供錄影與上傳去識別化展示，所有人名、證號、帳號、地址皆為虛構</div>
+  <h1>證券存摺庫存資料</h1>
+  <div class="meta">
+    <div>檔案產製時間：115年12月08日 20:20</div>
+    <div>證券商名稱：示範證券大安分公司</div>
+    <div>帳號：99990123456</div>
+    <div>戶名：林志國</div>
+    <div>頁次：2</div>
+  </div>
+  <h2>證券存摺庫存資料－信用餘額</h2>
+  <table>
+    <thead>
+      <tr><th>項次</th><th>證券代號</th><th>證券名稱</th><th>授信別</th><th>信用類別</th><th>信用餘額</th><th>幣別</th><th>收盤價</th><th>收盤價日期</th><th>市值</th></tr>
+    </thead>
+    <tbody>
+      <tr><td colspan="10" style="text-align:center;">無庫存</td></tr>
+    </tbody>
+  </table>
+  <div class="total">累計市值：0</div>
+  <div class="tdcc">臺灣集中保管結算所99990123456115年12月08日 20:20產製</div>
+</section>
+
+</body>
+</html>
