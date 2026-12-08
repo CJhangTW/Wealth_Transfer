@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文件接收與去識別化｜承典</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #152a47;
+      --blue: #1e3a5f;
+      --gold: #c8a23e;
+      --muted: #506078;
+      --line: #dbe2ec;
+      --paper: #f7f9fc;
+      --serif: "Noto Serif TC", "PMingLiU", serif;
+      font: 16px/1.55 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      color: var(--navy);
+      background: var(--paper);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .wrap { width: min(1280px, calc(100% - 72px)); margin-inline: auto; }
+    header { background: var(--navy); color: white; border-top: 4px solid var(--gold); }
+    .hero { display: flex; justify-content: space-between; align-items: end; gap: 24px; padding-block: 25px 26px; }
+    .brand { color: #f4d988; font-size: .9rem; letter-spacing: .12em; font-weight: 700; }
+    h1, h2, p, pre { margin: 0; }
+    h1 { font: 700 clamp(1.85rem, 4vw, 2.65rem)/1.18 var(--serif); margin-top: 8px; }
+    h2 { font: 700 1.25rem/1.4 var(--serif); }
+    .mode { color: #e3eaf4; font-size: .9rem; padding-bottom: 3px; }
+    main { padding-block: 20px; }
+    .steps { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
+    .steps li { color: var(--muted); padding: 8px 12px 12px; border-bottom: 3px solid transparent; }
+    .steps [aria-current="step"] { border-color: var(--gold); color: var(--navy); font-weight: 700; }
+    .card { background: white; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .intake { padding: 15px 18px; margin-bottom: 16px; }
+    .filebar, .toolbar, .section-head, .heading-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .filebar { margin-bottom: 11px; }
+    .file { font-weight: 700; }
+    .file[draggable="true"] { cursor: grab; }
+    .hint, .note { color: var(--muted); font-size: .88rem; }
+    a { color: var(--blue); text-underline-offset: .24em; }
+    .categories { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    button { min-height: 44px; border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; font: inherit; font-weight: 700; font-size: .9rem; color: var(--navy); background: white; cursor: pointer; }
+    button:disabled { cursor: default; opacity: .54; }
+    button:not(:disabled):hover { border-color: var(--blue); }
+    .categories button { background: var(--paper); }
+    .categories button[aria-pressed="true"], .categories .drop-target { border-color: #ae8428; background: #fbf3da; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(260px, 1fr); gap: 16px; }
+    .section-head { min-height: 53px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; }
+    .pane { min-width: 0; min-height: 250px; padding: 11px 15px; }
+    .pane + .pane { border-left: 1px solid var(--line); background: #f9fbfe; }
+    h3 { font-size: .94rem; margin: 0 0 9px; }
+    .document { font: .9rem/1.85 "Microsoft JhengHei", system-ui, sans-serif; overflow-wrap: anywhere; white-space: pre-wrap; font-variant-numeric: tabular-nums; }
+    mark { border-radius: 3px; padding: 0 .15em; background: #f6e5b4; color: #503607; }
+    .summary { padding: 13px 16px; }
+    .notice { padding: 9px 11px; border-radius: 5px; background: var(--paper); color: var(--muted); font-size: .9rem; }
+    .notice.mismatch { color: #8c2824; background: #fbeeea; }
+    .notice.match { color: #175a43; background: #eaf5ef; }
+    dl { margin: 13px 0 0; }
+    dt { color: var(--muted); font-size: .83rem; }
+    dd { margin: 1px 0 10px; font-weight: 700; }
+    .value { font: 700 clamp(1.45rem, 2.8vw, 2.2rem)/1.3 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+    .toolbar { padding: 14px 0 8px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .primary { color: white; background: var(--navy); border-color: var(--navy); min-width: 136px; }
+    .primary:not(:disabled):hover { background: var(--blue); }
+    dialog { width: min(680px, calc(100% - 30px)); max-height: 88vh; padding: 18px; border: 1px solid var(--line); border-radius: 10px; color: var(--navy); }
+    dialog::backdrop { background: #102642aa; }
+    dialog pre { margin-top: 12px; background: var(--paper); padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .skip { position: absolute; top: 5px; left: 5px; background: white; padding: 8px; transform: translateY(-150%); }
+    .skip:focus { transform: none; }
+    @media (max-width: 800px) {
+      .wrap { width: calc(100% - 28px); }
+      .workspace { grid-template-columns: 1fr; }
+      .categories { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+    }
+    @media (max-width: 470px) {
+      .hero { display: block; }
+      .mode { margin-top: 8px; }
+      .steps li { font-size: .82rem; padding-inline: 3px; }
+      .compare { grid-template-columns: 1fr; }
+      .pane { min-height: 0; }
+      .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳至展示內容</a>
+  <header>
+    <div class="wrap hero">
+      <div>
+        <p class="brand">承典｜家族資產傳承顧問</p>
+        <h1>文件接收與去識別化</h1>
+      </div>
+      <p class="mode">錄影展示・虛構範本</p>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <ol class="steps" aria-label="展示進度">
+      <li aria-current="step">接收分類</li><li>讀取文字</li><li>本機遮罩</li><li>結構化結果</li>
+    </ol>
+    <section class="card intake" aria-labelledby="intake-title">
+      <div class="filebar">
+        <div class="heading-line">
+          <h2 id="intake-title">選擇文件分類</h2>
+          <span class="file" id="sample" draggable="true">證券存摺庫存資料.pdf</span>
+          <a href="./doc-a04-securities-statement.sample.pdf" target="_blank" rel="noopener">查看 PDF 範本</a>
+        </div>
+        <p class="hint">點選分類，或將範本拖到分類格</p>
+      </div>
+      <div id="categories" class="categories" role="group" aria-label="文件分類"></div>
+    </section>
+    <div class="workspace">
+      <section class="card" aria-labelledby="compare-title">
+        <div class="section-head">
+          <h2 id="compare-title">文件文字對照</h2>
+          <p class="hint" id="legend" hidden><mark>金色</mark> 表示已遮罩欄位</p>
+        </div>
+        <div class="compare">
+          <div class="pane"><h3>範本文字節錄</h3><div class="document" id="original">選擇分類後，即可讀取範本文字。</div></div>
+          <div class="pane"><h3>遮罩後文字</h3><div class="document" id="masked">等待執行本機遮罩。</div></div>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="result-title">
+        <div class="section-head"><h2 id="result-title">文件檢核</h2></div>
+        <div class="summary">
+          <p class="notice" id="classification">完成遮罩後，即可查看分類核對與欄位示範。</p>
+          <dl id="result" hidden>
+            <dt>累計市值（新臺幣）</dt><dd class="value" id="amount"></dd>
+            <dt>來源文件</dt><dd>doc-a04｜證券存摺庫存資料</dd>
+          </dl>
+          <p class="note" id="redaction-count" hidden></p>
+        </div>
+      </section>
+    </div>
+    <div class="toolbar">
+      <p class="note" id="status" role="status">請先選擇文件分類。</p>
+      <div class="actions">
+        <button id="reset" type="button" disabled>重新開始</button>
+        <button id="advance" class="primary" type="button" disabled>讀取範本文字</button>
+      </div>
+    </div>
+    <p class="note">前期盤點與溝通輔助，非執業律師或會計師正式意見。</p>
+  </main>
+  <dialog id="preview" aria-labelledby="json-title">
+    <div class="heading-line">
+      <h2 id="json-title">結構化 JSON 範例</h2>
+      <div class="actions">
+        <button class="primary" id="download" type="button">下載 JSON</button>
+        <form method="dialog"><button type="submit">關閉</button></form>
+      </div>
+    </div>
+    <pre id="json"></pre>
+  </dialog>
+  <script type="module">
+    import { redactPiiText } from '../../site/js/domain/pii-gateway.js';
+
+    const categories = ['身分與親屬', '不動產與公司股權', '金融投資與現金', '保單負債與近 2 年往來', '家族分配意願'];
+    const expectedCategory = categories[2];
+    const elements = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
+    const steps = [...document.querySelectorAll('.steps li')];
+    const actionLabels = ['讀取範本文字', '執行本機遮罩', '顯示檢核結果', '檢視 JSON'];
+    const dragType = 'application/x-wealth-transfer-demo';
+    let stage = 0;
+    let selected = '';
+    let snapshot;
+    let loading = false;
+
+    function readSample(text) {
+      const lines = text.normalize('NFKC').split(/\r?\n/u);
+      const fields = lines.filter(line => /^(帳號|戶名|身分證字號|通訊地址)\s*:/u.test(line));
+      const totalLine = lines.find(line => /^累計市值\s*:/u.test(line));
+      const amount = Number(totalLine?.split(':')[1].replaceAll(',', '').trim());
+      if (fields.length !== 4 || !Number.isSafeInteger(amount) || amount <= 0) throw new Error('範本欄位不完整');
+
+      const original = [lines.find(line => line === '證券存摺庫存資料'), '', ...fields, '', totalLine].join('\n');
+      const fieldRules = [
+        { pattern: /^(帳號\s*:\s*)(\d{11})$/mu, type: 'securities_account', label: '集保帳號', mask: value => `${value.slice(0, 4)}-****-${value.slice(-4)}` },
+        { pattern: /^(戶名\s*:\s*)(\S+)$/mu, type: 'account_holder', label: '戶名', mask: value => `${value.slice(0, 1)}＊＊` },
+        { pattern: /^(通訊地址\s*:\s*)([^\n]+)$/mu, type: 'mailing_address', label: '通訊地址', mask: () => '＊＊＊' }
+      ];
+      const { redactedText, redactions } = redactPiiText(original);
+      const masked = fieldRules.reduce((result, rule) => result.replace(rule.pattern, (_, prefix, value) => {
+        const replacement = rule.mask(value);
+        redactions.push({ type: rule.type, label: rule.label, original: value, masked: replacement });
+        return prefix + replacement;
+      }), redactedText);
+      if (redactions.length !== 5) throw new Error('遮罩欄位不完整');
+      return { original, masked, redactions, amount };
+    }
+
+    function showRedactions(element, text, highlights) {
+      let remaining = text;
+      const parts = [];
+      for (const value of [...new Set(highlights)].sort((left, right) => text.indexOf(left) - text.indexOf(right))) {
+        const offset = remaining.indexOf(value);
+        if (offset < 0) continue;
+        parts.push(remaining.slice(0, offset));
+        const mark = document.createElement('mark');
+        mark.textContent = value;
+        parts.push(mark);
+        remaining = remaining.slice(offset + value.length);
+      }
+      element.replaceChildren(...parts, remaining);
+    }
+
+    function exportData() {
+      return {
+        mode: 'sample',
+        sourceDocId: 'doc-a04',
+        documentType: '證券存摺庫存資料',
+        selectedCategory: selected,
+        expectedCategory,
+        categoryMatch: selected === expectedCategory,
+        marketValue: { amount: snapshot.amount, currency: 'TWD' },
+        piiRedactionLog: snapshot.redactions.map(({ type, label }) => ({ type, label }))
+      };
+    }
+
+    function render() {
+      steps.forEach((step, index) => {
+        if (index === stage) step.setAttribute('aria-current', 'step');
+        else step.removeAttribute('aria-current');
+      });
+      for (const button of elements.categories.children) {
+        button.setAttribute('aria-pressed', String(button.textContent === selected));
+        button.disabled = loading;
+      }
+      elements.advance.disabled = !selected || loading;
+      elements.reset.disabled = !selected || loading;
+      elements.advance.textContent = actionLabels[stage];
+      elements.original.textContent = snapshot?.original ?? '選擇分類後，即可讀取範本文字。';
+      elements.masked.textContent = '等待執行本機遮罩。';
+      elements.legend.hidden = stage < 2;
+      elements['redaction-count'].hidden = stage < 2;
+      if (stage >= 2) {
+        showRedactions(elements.original, snapshot.original, snapshot.redactions.map(item => item.original));
+        showRedactions(elements.masked, snapshot.masked, snapshot.redactions.map(item => item.masked));
+        elements['redaction-count'].textContent = `已遮罩 ${snapshot.redactions.length} 個欄位。`;
+      }
+      elements.result.hidden = stage < 3;
+      elements.classification.className = 'notice';
+      if (stage < 3) {
+        elements.classification.textContent = '完成遮罩後，即可查看分類核對與欄位示範。';
+      } else {
+        const matches = selected === expectedCategory;
+        elements.classification.classList.add(matches ? 'match' : 'mismatch');
+        elements.classification.textContent = matches
+          ? `分類相符・${expectedCategory}`
+          : `分類不符・已選「${selected}」，建議歸入「${expectedCategory}」。`;
+        elements.amount.textContent = `${snapshot.amount.toLocaleString('zh-TW')} 元`;
+      }
+    }
+
+    function selectCategory(category) {
+      selected = category;
+      elements.status.textContent = `已選擇「${selected}」。`;
+      render();
+    }
+
+    elements.sample.addEventListener('dragstart', event => {
+      event.dataTransfer.setData(dragType, 'doc-a04');
+      event.dataTransfer.effectAllowed = 'copy';
+    });
+
+    for (const category of categories) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = category;
+      button.addEventListener('click', () => selectCategory(category));
+      button.addEventListener('dragover', event => {
+        event.preventDefault();
+        if (loading || !event.dataTransfer.types.includes(dragType)) return;
+        event.dataTransfer.dropEffect = 'copy';
+        button.classList.add('drop-target');
+      });
+      button.addEventListener('dragleave', () => button.classList.remove('drop-target'));
+      button.addEventListener('drop', event => {
+        event.preventDefault();
+        button.classList.remove('drop-target');
+        if (!loading && event.dataTransfer.getData(dragType) === 'doc-a04') selectCategory(category);
+      });
+      elements.categories.append(button);
+    }
+
+    elements.advance.addEventListener('click', async () => {
+      if (stage === 3) {
+        elements.json.textContent = JSON.stringify(exportData(), null, 2);
+        elements.preview.showModal();
+        return;
+      }
+      if (!snapshot) {
+        loading = true;
+        elements.status.textContent = '正在讀取範本文字。';
+        render();
+        try {
+          const response = await fetch('./doc-a04-securities-statement.sample.txt');
+          if (!response.ok) throw new Error('範本文字讀取失敗');
+          snapshot = readSample(await response.text());
+        } catch (error) {
+          elements.status.textContent = '無法讀取範本，請確認本機伺服器後再試一次。';
+          console.error(error);
+          return;
+        } finally {
+          loading = false;
+          render();
+        }
+      }
+      stage += 1;
+      elements.status.textContent = ['已讀取範本文字。', '已完成本機遮罩。', '已產生文件檢核結果。'][stage - 1];
+      render();
+    });
+
+    elements.reset.addEventListener('click', () => {
+      stage = 0;
+      selected = '';
+      snapshot = undefined;
+      elements.status.textContent = '請先選擇文件分類。';
+      render();
+      elements.categories.firstElementChild.focus();
+    });
+
+    elements.download.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(exportData(), null, 2) + '\n'], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'doc-a04-intake-demo.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    render();
+  </script>
+</body>
+</html>

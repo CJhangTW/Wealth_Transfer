@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>顧問交接報告｜承典</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #152a47;
+      --blue: #1e3a5f;
+      --gold: #c8a23e;
+      --paper: #f7f9fc;
+      --line: #dbe2ec;
+      --muted: #506078;
+      --serif: "Noto Serif TC", PMingLiU, serif;
+      font: 16px/1.6 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      color: var(--navy);
+      background: var(--paper);
+    }
+    * { box-sizing: border-box; }
+    body, h1, h2, h3, p, dl, dd, pre { margin: 0; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .wrap { width: min(1220px, calc(100% - 64px)); margin-inline: auto; }
+    header { color: white; background: var(--navy); border-top: 4px solid var(--gold); }
+    .heading { padding-block: 22px 25px; display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand { color: #f2d586; letter-spacing: .11em; font-weight: 700; font-size: .88rem; }
+    h1 { font: 700 clamp(1.9rem, 4vw, 2.6rem)/1.24 var(--serif); margin-top: 6px; }
+    h2 { font: 700 1.32rem/1.5 var(--serif); }
+    h3 { font-size: 1.02rem; }
+    .mode { color: #e4ecf7; font-size: .9rem; }
+    main { padding-block: 20px 30px; }
+    .toolbar, .section-head, .report-head, .actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+    .toolbar { margin-bottom: 14px; }
+    .case { font-weight: 700; }
+    .note, dt, .source-status { color: var(--muted); font-size: .9rem; }
+    .status { margin-bottom: 12px; }
+    button { min-height: 44px; border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; font: inherit; font-weight: 700; font-size: .9rem; color: var(--navy); background: white; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    button:not(:disabled):hover { border-color: var(--blue); }
+    .primary { background: var(--navy); color: white; border-color: var(--navy); min-width: 138px; }
+    .primary:not(:disabled):hover { background: var(--blue); }
+    .sources, .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .source, .panel { border: 1px solid var(--line); border-radius: 8px; background: white; }
+    .source { padding: 10px 14px; }
+    .source-status { display: block; margin-top: 3px; }
+    .source-status.ready { color: #205d46; font-weight: 700; }
+    .panel { margin-top: 14px; padding: 14px 17px; }
+    .report-head { margin-bottom: 10px; }
+    .metrics { padding: 0; }
+    .metric { border-left: 3px solid var(--gold); background: var(--paper); padding: 8px 11px; }
+    .metric dd { font: 700 clamp(1.3rem, 2.8vw, 2rem)/1.2 var(--serif); margin-top: 4px; font-variant-numeric: lining-nums tabular-nums; }
+    details > summary { cursor: pointer; font-weight: 700; color: var(--blue); }
+    .secondary { margin-top: 11px; }
+    .report-grid { display: grid; grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr); gap: 14px; }
+    .flag, .review { margin-top: 8px; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+    .featured { border-color: #dbb870; background: #fcf7e9; }
+    .detail { margin-top: 8px; }
+    .detail p + p, .detail p + ul, .detail pre { margin-top: 7px; }
+    .detail ul { margin-bottom: 0; padding-left: 22px; }
+    .source-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px 9px; border: 1px solid var(--line); border-radius: 5px; background: white; font: .875rem/1.55 "Microsoft JhengHei", system-ui, sans-serif; }
+    a { color: var(--blue); text-underline-offset: .2em; }
+    .review-pair dt { margin-top: 8px; font-weight: 700; }
+    .review-pair dd { margin-top: 2px; }
+    .review-pair dd + dt { border-top: 1px solid var(--line); padding-top: 7px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 7px; text-align: left; font-size: .9rem; }
+    th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); }
+    .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    footer { margin-top: 13px; }
+    @media (max-width: 760px) {
+      .wrap { width: calc(100% - 28px); }
+      .report-grid { grid-template-columns: 1fr; gap: 0; }
+    }
+    @media (max-width: 490px) {
+      .sources { grid-template-columns: 1fr; gap: 5px; }
+      .source { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .metrics { grid-template-columns: 1fr; gap: 6px; }
+      .metric { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap heading">
+      <div><p class="brand">承典｜家族資產傳承顧問</p><h1>顧問交接報告</h1></div>
+      <p class="mode">錄影展示・虛構案例</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="toolbar">
+      <div><p class="case">案例 A｜雙北退休家庭</p><p class="note">彙整已發布的個案資料與覆核紀錄</p></div>
+      <div class="actions">
+        <button type="button" id="reset" disabled>重新開始</button>
+        <button type="button" class="primary" id="advance">載入案例資料</button>
+      </div>
+    </div>
+    <p id="status" class="note status" role="status">請先載入案例資料。</p>
+    <section class="sources" aria-label="報告資料來源">
+      <div class="source"><strong>資產清冊</strong><span id="asset-status" class="source-status">待載入</span></div>
+      <div class="source"><strong>法稅稽核</strong><span id="audit-status" class="source-status">待載入</span></div>
+      <div class="source"><strong>顧問覆核</strong><span id="review-status" class="source-status">待載入</span></div>
+    </section>
+    <section class="panel" id="placeholder" aria-labelledby="pending-title">
+      <h2 id="pending-title">報告預覽</h2>
+      <p class="note">生成後可查看資產摘要、風險依據與顧問待確認事項。</p>
+    </section>
+    <article id="report" aria-labelledby="report-title" hidden>
+      <section class="panel" aria-labelledby="report-title">
+        <div class="report-head"><h2 id="report-title" tabindex="-1">個案報告摘要</h2><p class="note">基準情境・完整文件</p></div>
+        <dl class="metrics">
+          <div class="metric"><dt>家戶資產總市價</dt><dd id="market"></dd></div>
+          <div class="metric"><dt>試算遺產稅</dt><dd id="tax"></dd></div>
+          <div class="metric"><dt>完稅現金缺口</dt><dd id="gap"></dd></div>
+        </dl>
+        <details class="secondary">
+          <summary>查看資產清冊</summary>
+          <div class="table-wrap"><table>
+            <thead><tr><th scope="col">項目</th><th scope="col" class="number">市價（萬元）</th><th scope="col" class="number">計稅價值（萬元）</th><th scope="col">來源</th></tr></thead>
+            <tbody id="assets"></tbody>
+          </table></div>
+        </details>
+      </section>
+      <div class="report-grid">
+        <section class="panel" aria-labelledby="flags-title">
+          <h2 id="flags-title">風險與查核依據</h2>
+          <div id="flags"></div>
+        </section>
+        <section class="panel" aria-labelledby="review-title">
+          <h2 id="review-title">顧問待確認事項</h2>
+          <div id="reviews"></div>
+        </section>
+      </div>
+      <footer class="note" id="disclaimer"></footer>
+    </article>
+  </main>
+  <script type="module">
+    import { calculateEstateScenario } from '../../site/js/domain/tax-engine.js';
+
+    const page = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
+    const numberFormat = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 });
+    const recordingDocId = 'doc-a07';
+    const recordingSourceId = 'tw-egta-art15';
+    let loaded;
+
+    function element(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    async function readJson(path) {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error(`資料讀取失敗（${response.status}）`);
+      return response.json();
+    }
+
+    function renderSourceLinks(ids, sources) {
+      const list = element('ul');
+      for (const id of ids) {
+        const source = sources[id];
+        if (!source) continue;
+        const item = element('li');
+        const link = element('a', `${source.statute} ${source.article}`);
+        link.href = source.officialUrl;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        item.append(link);
+        list.append(item);
+      }
+      return list;
+    }
+
+    function renderFlag(flag, sources, doc) {
+      const details = element('details', undefined, doc ? 'flag featured' : 'flag');
+      const title = doc ? `核對匯款紀錄｜${doc.name}` : flag.title;
+      const body = element('div', undefined, 'detail');
+      body.append(element('p', flag.detail));
+      if (doc) {
+        body.append(element('p', `來源文件｜${doc.id}`, 'note'), element('pre', doc.preview, 'source-text'));
+      }
+      body.append(renderSourceLinks(flag.sources, sources));
+      details.append(element('summary', title), body);
+      return details;
+    }
+
+    function renderReview(review, sources) {
+      const details = element('details', undefined, 'review');
+      const body = element('div', undefined, 'detail');
+      const comparison = element('dl', undefined, 'review-pair');
+      comparison.append(
+        element('dt', '既有 AI 初判'), element('dd', review.aiDraft),
+        element('dt', '顧問覆核紀錄'), element('dd', review.advisorFix)
+      );
+      body.append(comparison, renderSourceLinks(review.sources, sources));
+      details.append(element('summary', review.topic), body);
+      return details;
+    }
+
+    function makeReport({ caseData, sources, doc, featuredFlag }) {
+      const { complete } = calculateEstateScenario(caseData);
+      page.market.textContent = `${numberFormat.format(caseData.marketTotalWan)} 萬元`;
+      page.tax.textContent = `${numberFormat.format(complete.taxWan)} 萬元`;
+      page.gap.textContent = `${numberFormat.format(complete.liquidityGapWan)} 萬元`;
+      page.assets.replaceChildren(...caseData.assets.map(asset => {
+        const row = element('tr');
+        row.append(
+          element('td', asset.name), element('td', numberFormat.format(asset.marketWan), 'number'),
+          element('td', numberFormat.format(asset.taxWan), 'number'), element('td', asset.sourceDocId)
+        );
+        return row;
+      }));
+      page.flags.replaceChildren(
+        renderFlag(featuredFlag, sources, doc),
+        ...caseData.redFlags.filter(flag => flag !== featuredFlag).map(flag => renderFlag(flag, sources))
+      );
+      page.reviews.replaceChildren(...caseData.advisorHitl.map(review => renderReview(review, sources)));
+      page.disclaimer.textContent = caseData.disclaimer;
+      page.placeholder.hidden = true;
+      page.report.hidden = false;
+      page['report-title'].focus({ preventScroll: true });
+    }
+
+    page.advance.addEventListener('click', async () => {
+      if (loaded) {
+        makeReport(loaded);
+        page.status.textContent = '報告已生成。可展開匯款紀錄與顧問覆核。';
+        page.advance.disabled = true;
+        return;
+      }
+      page.advance.disabled = true;
+      page.status.textContent = '正在讀取案例資料。';
+      try {
+        const [caseData, legalData] = await Promise.all([
+          readJson('../../site/data/case-a-taipei-retiree.json'),
+          readJson('../../site/data/legal-sources.json')
+        ]);
+        const doc = caseData.documents.find(item => item.id === recordingDocId);
+        const featuredFlag = caseData.redFlags.find(flag => flag.sources.includes(recordingSourceId));
+        if (!doc?.preview || !featuredFlag || !legalData.sources[recordingSourceId]) throw new Error('示範資料不完整');
+        loaded = { caseData, sources: legalData.sources, doc, featuredFlag };
+        page['asset-status'].textContent = `${caseData.assets.length} 筆資產・${caseData.documents.length} 份文件`;
+        page['audit-status'].textContent = `${caseData.redFlags.length} 筆風險紀錄`;
+        page['review-status'].textContent = `${caseData.advisorHitl.length} 組覆核紀錄`;
+        for (const item of document.querySelectorAll('.source-status')) item.classList.add('ready');
+        page.status.textContent = '案例資料已載入，可以生成報告。';
+        page.advance.textContent = '生成報告';
+        page.reset.disabled = false;
+      } catch (error) {
+        page.status.textContent = '無法載入案例資料，請確認本機伺服器後再試一次。';
+        console.error(error);
+      } finally {
+        page.advance.disabled = false;
+      }
+    });
+
+    page.reset.addEventListener('click', () => {
+      loaded = undefined;
+      page.report.hidden = true;
+      page.placeholder.hidden = false;
+      page.report.querySelector('.secondary').open = false;
+      for (const item of document.querySelectorAll('.source-status')) {
+        item.textContent = '待載入';
+        item.classList.remove('ready');
+      }
+      page.status.textContent = '請先載入案例資料。';
+      page.advance.textContent = '載入案例資料';
+      page.advance.disabled = false;
+      page.reset.disabled = true;
+      page.advance.focus();
+    });
+  </script>
+</body>
+</html>
