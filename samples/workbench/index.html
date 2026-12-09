@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>本機個案工作台｜承典</title>
+  <style>
+    :root { color-scheme: light; --navy: #152a47; --gold: #c8a23e; --muted: #475569; --line: #cbd5e1; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f7f9fc; color: var(--navy); font: 1rem/1.6 system-ui, sans-serif; }
+    .wrap { width: min(100% - 2rem, 70rem); margin-inline: auto; }
+    header { background: var(--navy); color: white; border-top: .3rem solid var(--gold); padding: 1.5rem 0; }
+    h1, h2 { font-family: "Noto Serif TC", "Microsoft JhengHei", serif; line-height: 1.4; }
+    h1, h2, p, dl { margin: 0 0 .7rem; }
+    header p:last-child { margin-bottom: 0; }
+    main { padding-block: 1rem 2rem; }
+    section { margin-block: 1rem; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--line); border-radius: .7rem; background: white; }
+    nav, .actions { display: flex; flex-wrap: wrap; gap: .65rem 1rem; align-items: center; }
+    nav a { padding-block: .4rem; }
+    a { color: #1e3a5f; text-underline-offset: .18em; }
+    button, select, input, textarea { font: inherit; }
+    button, select, input[type=file]::file-selector-button { min-height: 44px; padding: .45rem .8rem; border: 1px solid var(--navy); border-radius: .35rem; }
+    button { color: white; background: var(--navy); cursor: pointer; }
+    button.secondary { color: var(--navy); background: white; }
+    button:disabled, input:disabled { opacity: .6; cursor: default; }
+    :focus-visible { outline: 3px solid #946c12; outline-offset: 3px; }
+    label { font-weight: 650; }
+    textarea { display: block; width: 100%; margin-block: .4rem .8rem; border: 1px solid #64748b; border-radius: .35rem; padding: .6rem; resize: vertical; }
+    select { margin-block: .4rem .8rem; color: var(--navy); background: white; }
+    summary { cursor: pointer; padding-block: .35rem; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .85rem; background: #f7f9fc; border-radius: .35rem; }
+    .muted { color: var(--muted); }
+    .status { margin-block: .8rem 0; min-height: 1.6em; overflow-wrap: anywhere; }
+    .status[data-error] { color: #952525; font-weight: 650; }
+    .documents { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .45rem; margin: .8rem 0; }
+    .documents label { display: flex; gap: .45rem; align-items: center; min-height: 44px; border: 1px solid var(--line); border-radius: .35rem; padding: .4rem; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .65rem; }
+    .metrics > div, article { background: #f7f9fc; border: 1px solid var(--line); border-radius: .4rem; padding: .7rem; margin-block: .35rem; }
+    dd { margin: 0; font-weight: 700; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+    #taxDifference[data-change] { color: #952525; }
+    #auditFile { max-width: 100%; }
+    .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳至個案工作台</a>
+  <header>
+    <div class="wrap">
+      <h1>承典｜本機個案工作台</h1>
+      <p>案例 A｜雙北退休家庭・虛構資料</p>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <p id="loading" class="status" role="status">正在載入本機案例與法源索引。</p>
+    <div id="workbench" hidden>
+      <nav aria-label="工作台步驟">
+        <a href="#collect">1 文件盤點</a><a href="#redact">2 遮罩與匯出</a><a href="#audit">3 離線稽核</a><a href="#calculate">4 程式試算</a><a href="#review">5 顧問覆核</a>
+      </nav>
+      <section id="collect" aria-labelledby="collectTitle">
+        <h2 id="collectTitle">1. 文件盤點</h2>
+        <p>勾選目前已收到的文件。變更文件後，請重新匯出資料並稽核。</p>
+        <div id="documents" class="documents" role="group" aria-label="已收文件"></div>
+        <div class="actions">
+          <button type="button" class="secondary" id="simulateMissing">模擬漏交匯款紀錄</button>
+          <button type="button" class="secondary" id="restoreDocuments">補齊案例文件</button>
+        </div>
+        <p id="documentStatus" class="status" role="status"></p>
+      </section>
+      <section id="redact" aria-labelledby="redactTitle">
+        <h2 id="redactTitle">2. 本機遮罩與匯出</h2>
+        <p>以專案的個資遮罩規則處理已收文件，匯出本次脫敏資料與批次編號。</p>
+        <button type="button" id="exportRequest">遮罩並匯出稽核資料</button>
+        <p id="requestStatus" class="status" role="status"></p>
+        <details id="evidencePreview" hidden>
+          <summary>查看本次匯出的脫敏證據</summary>
+          <div id="evidenceList"></div>
+        </details>
+      </section>
+      <section id="audit" aria-labelledby="auditTitle">
+        <h2 id="auditTitle">3. 離線 Agent 稽核</h2>
+        <p>保留此頁，用 Codex 或 Claude Code 讀取匯出的檔案，依指引產生稽核 JSON，再回到本頁匯入。</p>
+        <details>
+          <summary>給離線 Agent 的操作指引</summary>
+          <p>沿用 <a href="../../agents/prompts/03-legal-audit.md">法稅稽核提示詞</a>，以匯出檔的 <code>estateInput</code> 與 <code>documents</code> 為證據，對照 <a href="../../agents/knowledge/legal-sources.json">官方法源索引</a>。缺件保留待補狀態，金額交由規則引擎計算。</p>
+          <p>輸出下列格式，將個案 ID 與批次 ID 換成匯出檔中的原值。每筆紅旗應引用已收文件。</p>
+          <pre>{
+  "kind": "workbench-audit-result",
+  "schemaVersion": 1,
+  "caseId": "匯出檔的 caseId",
+  "requestId": "匯出檔的 requestId",
+  "redFlags": [
+    {
+      "level": "warn",
+      "title": "紅旗標題（分級可用 high、warn、info）",
+      "detail": "依據與待確認事項",
+      "sources": ["官方法源 ID"],
+      "sourceDocIds": ["已收文件 ID"]
+    }
+  ]
+}</pre>
+        </details>
+        <div class="actions">
+          <label for="auditFile">匯入稽核 JSON</label>
+          <input id="auditFile" type="file" accept=".json,application/json" disabled>
+        </div>
+        <p id="auditStatus" class="status" role="status">請先完成第 2 步匯出。</p>
+        <div id="redFlags"></div>
+      </section>
+      <section id="calculate" aria-labelledby="calculateTitle">
+        <h2 id="calculateTitle">4. 程式試算</h2>
+        <p>文件狀態改變時，民國 115 年規則會即時重算。全件金額是本虛構案例的對照基準。</p>
+        <dl class="metrics">
+          <div><dt>依手上文件試算</dt><dd id="reportedTax"></dd></div>
+          <div><dt>全件齊備基準</dt><dd id="completeTax"></dd></div>
+          <div><dt>與全件基準差額</dt><dd id="taxDifference"></dd></div>
+        </dl>
+        <p id="taxStatus" class="status" role="status"></p>
+        <details><summary>查看本次試算公式明細</summary><ul id="taxFormula"></ul></details>
+      </section>
+      <section id="review" aria-labelledby="reviewTitle">
+        <h2 id="reviewTitle">5. 顧問覆核與匯出</h2>
+        <p>匯入本次稽核後，填寫覆核決定與理由。報告會保留文件狀態、稽核、試算與覆核紀錄。</p>
+        <form id="reviewForm">
+          <label for="reviewAction">覆核決定</label><br>
+          <select id="reviewAction" required>
+            <option value="">請選擇</option><option value="confirm">確認本次結果</option>
+            <option value="revise">記錄修正意見</option><option value="return">退回補件</option>
+          </select>
+          <label for="reviewReason">覆核理由或修正內容</label>
+          <textarea id="reviewReason" rows="3" required></textarea>
+          <button type="submit" id="exportReview" disabled>匯出顧問覆核報告</button>
+        </form>
+        <p id="reviewStatus" class="status" role="status"></p>
+      </section>
+      <p class="muted">本機虛構案例僅供前期盤點與溝通輔助，非執業律師或會計師正式意見。</p>
+    </div>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
