@@ -23,8 +23,7 @@ function defaultSandbox() {
 export function createStore({
   storage = null,
   caseIds = ['case-a-taipei-retiree', 'case-b-sme-owner'],
-  defaultCaseId = 'case-a-taipei-retiree',
-  defaultStage = 'collect'
+  defaultCaseId = 'case-a-taipei-retiree'
 } = {}) {
   const missingByCase = {};
   const sandboxByCase = {};
@@ -37,8 +36,6 @@ export function createStore({
 
   let state = {
     activeCaseId: caseIds.includes(defaultCaseId) ? defaultCaseId : caseIds[0],
-    stage: defaultStage,
-    agentStep: 0,
     missingByCase,
     sandboxByCase,
     familyByCase
@@ -82,17 +79,6 @@ export function createStore({
     setCase(caseId) {
       if (!caseIds.includes(caseId)) return;
       state.activeCaseId = caseId;
-      state.agentStep = 0;
-      notify();
-    },
-    setStage(stage) {
-      if (!['collect', 'audit', 'sandbox'].includes(stage)) return;
-      state.stage = stage;
-      notify();
-    },
-    setAgentStep(stepIdx) {
-      const idx = Math.max(0, Math.min(3, Number(stepIdx) || 0));
-      state.agentStep = idx;
       notify();
     },
     toggleMissingDoc(docId) {

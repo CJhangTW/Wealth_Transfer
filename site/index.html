@@ -29,9 +29,9 @@
 
       <nav class="nav-links" aria-label="主要導覽">
         <a href="#market">市場數據與案例</a>
-        <a href="#workflow" data-jump="collect">文件盤點</a>
-        <a href="#workflow" data-jump="audit">AI 法稅稽核</a>
-        <a href="#workflow" data-jump="sandbox">顧問試算沙盤</a>
+        <a href="#/collect">文件盤點</a>
+        <a href="#/audit">AI 法稅稽核</a>
+        <a href="#/sandbox">顧問試算沙盤</a>
         <a href="#roles">架構與落地藍圖</a>
       </nav>
 
@@ -150,14 +150,38 @@
       </div>
 
       <div class="workspace-toolbar">
-        <div class="stage-pills" id="stagePills"></div>
-        <div class="case-toggle" id="caseToggle"></div>
+        <nav class="stage-pills" aria-label="跳到流程階段">
+          <a class="stage-pill" href="#/collect">1 文件盤點</a>
+          <a class="stage-pill" href="#/audit">2 法稅稽核</a>
+          <a class="stage-pill" href="#/sandbox">3 顧問沙盤</a>
+        </nav>
+        <div class="case-toggle" id="caseToggle" role="group" aria-label="選擇案例"></div>
       </div>
 
-      <div id="scenarioBar" class="scenario-bar" aria-label="情境參數即時調整列"></div>
-
       <div id="workspaceBody">
-        <div class="panel" style="text-align:center;color:var(--ink-muted);">正在載入靜態個案資料與法規索引…</div>
+        <p id="workspaceLoading" class="panel">正在載入靜態個案資料與法規索引…</p>
+        <div id="workflowStages" hidden>
+          <section class="workflow-stage" id="/collect" aria-labelledby="collectTitle">
+            <header class="workflow-stage-heading">
+              <h3 id="collectTitle" tabindex="-1">階段 1｜客戶文件盤點</h3>
+            </header>
+            <div id="collectBody"></div>
+          </section>
+          <section class="workflow-stage" id="/audit" aria-labelledby="auditTitle">
+            <header class="workflow-stage-heading">
+              <h3 id="auditTitle" tabindex="-1">階段 2｜本機 AI 法稅稽核</h3>
+            </header>
+            <div id="auditBody"></div>
+          </section>
+          <section class="workflow-stage" id="/sandbox" aria-labelledby="sandboxTitle">
+            <header class="workflow-stage-heading workflow-stage-heading-sandbox">
+              <h3 id="sandboxTitle" tabindex="-1">階段 3｜資深顧問沙盤</h3>
+              <button type="button" id="personalModeBtn" class="btn btn-gold" aria-controls="sandboxBody">自訂試算</button>
+            </header>
+            <div id="sandboxBody"></div>
+            <div id="sandboxFooter"></div>
+          </section>
+        </div>
       </div>
     </div>
   </section>
@@ -223,6 +247,8 @@
   <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="詳細檢視側欄">
     <div class="drawer" id="drawerContent"></div>
   </div>
+
+  <dialog class="citation-dialog" id="lawDialog" aria-labelledby="citationTitle"></dialog>
 
   <div class="modal-overlay" id="aiModalOverlay" role="dialog" aria-modal="true" aria-label="本階段 AI 技術深化與企業落地說明">
     <div class="ai-modal" id="aiModalDialog"></div>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createStore, getSafeStorage } from '../site/js/core/store.js';
-import { parseStageHash } from '../site/js/core/router.js';
+import { bindHashRouter, parseStageHash } from '../site/js/core/router.js';
 import { resolveCitationPayload } from '../site/js/ui/citation-drawer.js';
 import { escapeHtml } from '../site/js/ui/icons.js';
 import { canPatchSandboxInPlace, canPatchReservedHeirsInPlace } from '../site/js/features/advisor-sandbox.js';
@@ -18,6 +18,22 @@ test('Review Focus #5: parseStageHash falls back to collect for unknown or empty
   assert.equal(parseStageHash('#/collect'), 'collect');
   assert.equal(parseStageHash('#/audit'), 'audit');
   assert.equal(parseStageHash('#/sandbox'), 'sandbox');
+});
+
+test('workflow hash navigation locates stages on load and hash changes while leaving page anchors alone', () => {
+  const page = new EventTarget();
+  page.location = { hash: '#/audit' };
+  const visited = [];
+  bindHashRouter(stage => visited.push(stage), page);
+
+  page.location.hash = '#/sandbox';
+  page.dispatchEvent(new Event('hashchange'));
+  page.location.hash = '#roles';
+  page.dispatchEvent(new Event('hashchange'));
+  page.location.hash = '#/unknown';
+  page.dispatchEvent(new Event('hashchange'));
+
+  assert.deepEqual(visited, ['audit', 'sandbox', 'collect']);
 });
 
 test('Review Focus #5: createStore survives throwing localStorage and isolates per-case state', () => {

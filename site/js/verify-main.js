@@ -1,5 +1,6 @@
 import { calcTaiwanEstateTax } from './domain/tax-rules-2026.js';
-import { calculateEstateScenario } from './domain/tax-engine.js';
+import { calculateEstateScenario, calculateEstateTaxFromGross } from './domain/tax-engine.js';
+import { calculatePersonalEstateScenario, getPersonalEstateSeed } from './domain/personal-estate.js';
 import { evaluateReservedShares, rebalanceCustomShares } from './domain/reserved-share.js';
 import { evaluateDynamicAuditFlags } from './domain/dynamic-audit.js';
 import { buildDispatchChecklist } from './domain/dispatch-plan.js';
@@ -19,11 +20,63 @@ async function run() {
 
   const checks = [
     {
+      name: '我的試算：帶入 A／B 案例與分年贈與上限',
+      fn: () => {
+        for (const caseData of [caseA, caseB]) {
+          const baseline = calculateEstateScenario(caseData);
+          const personal = calculatePersonalEstateScenario(getPersonalEstateSeed(caseData, baseline));
+          eq(personal.taxWan, baseline.complete.taxWan, '帶入案例後的稅額');
+          eq(personal.cashGapWan, baseline.complete.liquidityGapWan, '帶入案例後的現金缺口');
+        }
+        const input = { ...getPersonalEstateSeed(caseA, calculateEstateScenario(caseA)), giftableWan: 300 };
+        const atLimit = calculatePersonalEstateScenario(input, { giftYears: 2 });
+        const afterLimit = calculatePersonalEstateScenario(input, { giftYears: 4 });
+        eq(atLimit.giftLimitReached, true, '達到資產上限');
+        eq(afterLimit.taxWan, atLimit.taxWan, '超過上限後稅額維持相同');
+      }
+    },
+    {
+      name: '我的試算：分年贈與、保單與配偶差額重新確認',
+      fn: () => {
+        const input = { grossWan: 8000, cashWan: 200, hasSpouse: true, adultChildren: 2,
+          giftableWan: 300, removedInsuranceWan: 200, newInsuranceCashWan: 100,
+          decedentMaritalNetWan: 2600, spouseMaritalNetWan: 600 };
+        const options = { giftYears: 2, policy: true, spouseClaim: true };
+        const pending = calculatePersonalEstateScenario(input, { ...options, spouseNeedsReview: true });
+        eq(pending.taxWan, 536.4, '先套用贈與與保單');
+        eq(pending.cashGapWan, 236.4, '待確認時的現金缺口');
+        eq(pending.spouseClaimWan, 0, '暫緩納入配偶差額');
+        const confirmed = calculatePersonalEstateScenario(input, options);
+        eq(confirmed.taxWan, 436.4, '確認後的個人遺產稅');
+        eq(confirmed.cashGapWan, 136.4, '確認後的個人現金缺口');
+      }
+    },
+    {
       name: '115 年遺產稅三級累進公式（10% / 15% / 20%）',
       fn: () => {
         eq(calcTaiwanEstateTax(2064).taxWan, 206.4, '10% 級距');
         eq(calcTaiwanEstateTax(5764).taxWan, 583.55, '15% 級距');
         eq(calcTaiwanEstateTax(12000).taxWan, 1556.85, '20% 級距');
+      }
+    },
+    {
+      name: '自訂遺產計稅總額：兩個累進級距交界前後',
+      fn: () => {
+        const { complete } = calculateEstateScenario(caseA);
+        const boundaries = [
+          [7756, 5620, '10%', 562],
+          [7757, 5621, '10%', 562.1],
+          [7758, 5622, '15%', 562.25],
+          [13377, 11241, '15%', 1405.1],
+          [13378, 11242, '15%', 1405.25],
+          [13379, 11243, '20%', 1405.45]
+        ];
+        for (const [gross, net, rate, tax] of boundaries) {
+          const result = calculateEstateTaxFromGross(gross, complete.totalDeductionsWan);
+          eq(result.netTaxableWan, net, `${gross} 萬的課稅淨額`);
+          eq(result.rateLabel, rate, `${gross} 萬適用級距`);
+          eq(result.taxWan, tax, `${gross} 萬的預估稅額`);
+        }
       }
     },
     {

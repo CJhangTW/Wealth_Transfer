@@ -1,5 +1,10 @@
 import { TAX_RULES_2026, calcTaiwanEstateTax, round2 } from './tax-rules-2026.js';
 
+export function calculateEstateTaxFromGross(taxableGrossWan, totalDeductionsWan) {
+  const netTaxableWan = round2(Math.max(0, taxableGrossWan - totalDeductionsWan));
+  return { netTaxableWan, ...calcTaiwanEstateTax(netTaxableWan) };
+}
+
 export function findDocumentByRole(caseData, role) {
   const docs = (caseData && caseData.documents) || [];
   const byRole = docs.find(d => d.docRole === role);
@@ -113,8 +118,8 @@ function computeSingle(caseData, options, missingDocIds, familyOverrides) {
     TAX_RULES_2026.funeralDeductionWan;
 
   const totalDeductionsWan = round2(baseDeductionsWan + debtDeductionWan + spouseClaimWan);
-  const netTaxableWan = round2(Math.max(0, taxableGrossWan - totalDeductionsWan));
-  const { taxWan, rateLabel, bracketText } = calcTaiwanEstateTax(netTaxableWan);
+  const { netTaxableWan, taxWan, rateLabel, bracketText } =
+    calculateEstateTaxFromGross(taxableGrossWan, totalDeductionsWan);
   const liquidityGapWan = round2(Math.max(0, taxWan - availableCashWan));
   const marketNetWan = round2(Math.max(0, marketGrossWan - debtDeductionWan));
 
@@ -148,6 +153,7 @@ function computeSingle(caseData, options, missingDocIds, familyOverrides) {
     marketGrossWan: round2(marketGrossWan),
     marketNetWan,
     actualGiftWan,
+    giftLimitReached: giftYears > 0 && actualGiftWan >= liquidStockWan,
     spouseDeductionWan,
     childDeductionWan,
     baseDeductionsWan,

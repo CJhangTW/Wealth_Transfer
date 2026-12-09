@@ -5,11 +5,11 @@ import { createCitationDrawer } from './ui/citation-drawer.js';
 import { createAiModal } from './ui/ai-modal.js';
 import { escapeHtml } from './ui/icons.js';
 import { renderMarketBand } from './features/market-band.js';
-import { renderScenarioBar } from './features/scenario-bar.js';
 import { renderGovernanceBand } from './features/governance-band.js';
 import { renderCollectStage } from './features/collect.js';
 import { renderAgentAuditStage } from './features/agent-audit.js';
-import { renderAdvisorSandboxStage } from './features/advisor-sandbox.js';
+import { renderAdvisorSandboxStage, renderSandboxFooter } from './features/advisor-sandbox.js';
+import { createPersonalDraft, renderPersonalSandboxStage } from './features/personal-sandbox.js';
 
 async function bootstrap() {
   const workspaceBody = document.getElementById('workspaceBody');
@@ -18,13 +18,13 @@ async function bootstrap() {
     const store = createStore({
       storage: getSafeStorage(window),
       caseIds: data.caseOrder,
-      defaultCaseId: data.caseOrder[0],
-      defaultStage: 'collect'
+      defaultCaseId: data.caseOrder[0]
     });
     const drawer = createCitationDrawer(
       document.getElementById('overlay'),
       document.getElementById('drawerContent'),
-      data.legalSources
+      data.legalSources,
+      document.getElementById('lawDialog')
     );
 
     let governanceTab = 'comparison';
@@ -51,117 +51,128 @@ async function bootstrap() {
       }
     );
 
-    const renderToolbar = () => {
-      const state = store.getState();
-      const stages = [
-        { id: 'collect', num: '1', label: '階段 1｜客戶文件盤點' },
-        { id: 'audit', num: '2', label: '階段 2｜本機 AI 法稅稽核' },
-        { id: 'sandbox', num: '3', label: '階段 3｜資深顧問沙盤' }
-      ];
-      const pills = document.getElementById('stagePills');
-      pills.innerHTML = stages
-        .map(
-          s => `
-        <button class="stage-pill ${s.id === state.stage ? 'active' : ''}" data-stage="${s.id}">
-          <span class="num-dot">${s.num}</span>${s.label}
-        </button>
-      `
-        )
-        .join('');
-      pills.querySelectorAll('button').forEach(b => {
-        b.onclick = () => store.setStage(b.dataset.stage);
-      });
+    let personalMode = false;
+    const personalDrafts = new Map();
+    const selectCase = id => {
+      personalMode = false;
+      store.setCase(id);
+    };
+    const focusStage = stage => {
+      const section = document.getElementById(`/${stage}`);
+      const heading = section.querySelector('h3');
+      heading.focus({ preventScroll: true });
+      section.scrollIntoView({ behavior: 'instant' });
+      return heading;
+    };
 
-      const toggle = document.getElementById('caseToggle');
-      toggle.innerHTML = data.caseOrder
-        .map(id => {
-          const item = data.cases[id];
-          return `<button class="case-opt ${id === state.activeCaseId ? 'active' : ''}" data-case="${id}">${item.shortLabel}</button>`;
-        })
-        .join('');
-      toggle.querySelectorAll('button').forEach(b => {
-        b.onclick = () => store.setCase(b.dataset.case);
-      });
+    const toggle = document.getElementById('caseToggle');
+    toggle.innerHTML = data.caseOrder.map(id =>
+      `<button type="button" class="case-opt" data-case="${escapeHtml(id)}">${escapeHtml(data.cases[id].shortLabel)}</button>`
+    ).join('');
+    const caseButtons = toggle.querySelectorAll('[data-case]');
+    caseButtons.forEach(button => {
+      button.onclick = () => selectCase(button.dataset.case);
+    });
+    const personalButton = document.getElementById('personalModeBtn');
+
+    const collectBody = document.getElementById('collectBody');
+    const auditBody = document.getElementById('auditBody');
+    const sandboxBody = document.getElementById('sandboxBody');
+    const sandboxFooter = document.getElementById('sandboxFooter');
+    renderSandboxFooter(sandboxFooter, aiModal);
+    let renderedMarketCase;
+    let renderedCollectInputs;
+
+    const renderSandbox = stageOptions => {
+      const { activeCase, familyOverrides } = stageOptions;
+      personalButton.textContent = personalMode ? '返回案例試算' : '自訂試算';
+      if (!personalMode) {
+        renderAdvisorSandboxStage(sandboxBody, stageOptions);
+        return;
+      }
+      if (!personalDrafts.has(activeCase.id)) {
+        personalDrafts.set(activeCase.id, createPersonalDraft(activeCase, familyOverrides));
+      }
+      if (!sandboxBody.querySelector('#personalEstateResult')) {
+        renderPersonalSandboxStage(sandboxBody, personalDrafts.get(activeCase.id), { activeCase, drawer });
+      }
     };
 
     const render = () => {
       const state = store.getState();
       const activeCase = data.cases[state.activeCaseId];
+      const familyOverrides = store.getActiveFamilyOverrides();
+      caseButtons.forEach(button => {
+        const selected = button.dataset.case === state.activeCaseId;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
       const missingDocs = store.getActiveMissingDocs();
       const sandboxOptions = store.getActiveSandboxOptions();
-      const familyOverrides = store.getActiveFamilyOverrides();
 
-      renderMarketBand({
-        cardsEl: document.getElementById('caseCards'),
-        chartEl: document.getElementById('wealthChartWrap'),
-        wealthData: data.wealthData,
-        cases: data.cases,
-        caseOrder: data.caseOrder,
-        activeCaseId: state.activeCaseId,
-        onSelectCase: id => store.setCase(id),
-        onLaunchCase: id => {
-          store.setCase(id);
-          store.setStage('collect');
-          document.getElementById('workflow').scrollIntoView({ behavior: 'smooth' });
-        }
-      });
-
-      renderToolbar();
-      renderScenarioBar(document.getElementById('scenarioBar'), {
-        activeCase,
-        missingDocs,
-        familyOverrides,
-        sandboxOptions,
-        store,
-        drawer
-      });
-
-      if (state.stage === 'collect') {
-        delete workspaceBody.dataset.sandboxCase;
-        renderCollectStage(workspaceBody, { activeCase, missingDocs, familyOverrides, store, drawer, aiModal });
-      } else if (state.stage === 'audit') {
-        delete workspaceBody.dataset.sandboxCase;
-        renderAgentAuditStage(workspaceBody, {
-          activeCase,
-          missingDocs,
-          familyOverrides,
-          sandboxOptions,
-          agentStep: state.agentStep,
-          legalSources: data.legalSources,
-          store,
-          drawer,
-          aiModal
+      if (renderedMarketCase !== state.activeCaseId) {
+        renderMarketBand({
+          cardsEl: document.getElementById('caseCards'),
+          chartEl: document.getElementById('wealthChartWrap'),
+          wealthData: data.wealthData,
+          cases: data.cases,
+          caseOrder: data.caseOrder,
+          activeCaseId: state.activeCaseId,
+          onSelectCase: selectCase,
+          onLaunchCase: id => {
+            selectCase(id);
+            window.location.hash = '#workflow';
+            document.getElementById('workflow').scrollIntoView();
+          }
         });
-      } else {
-        renderAdvisorSandboxStage(workspaceBody, {
-          activeCase,
-          missingDocs,
-          familyOverrides,
-          sandboxOptions,
-          store,
-          drawer,
-          aiModal
-        });
+        renderedMarketCase = state.activeCaseId;
       }
+
+      const collectInputs = JSON.stringify([state.activeCaseId, missingDocs, familyOverrides]);
+      if (renderedCollectInputs !== collectInputs) {
+        renderCollectStage(collectBody, { activeCase, missingDocs, familyOverrides, store, drawer, aiModal });
+        renderedCollectInputs = collectInputs;
+      }
+      const stageOptions = { activeCase, missingDocs, familyOverrides, sandboxOptions, store, drawer, aiModal };
+      renderAgentAuditStage(auditBody, { ...stageOptions, legalSources: data.legalSources });
+      renderSandbox(stageOptions);
+    };
+
+    personalButton.onclick = () => {
+      personalMode = !personalMode;
+      render();
     };
 
     store.subscribe(render);
-    bindHashRouter(store);
 
     document.getElementById('heroCaseA').onclick = () => {
-      store.setCase('case-a-taipei-retiree');
-      store.setStage('collect');
+      selectCase('case-a-taipei-retiree');
     };
     document.getElementById('heroCaseB').onclick = () => {
-      store.setCase('case-b-sme-owner');
-      store.setStage('collect');
+      selectCase('case-b-sme-owner');
     };
-    document.querySelectorAll('[data-jump]').forEach(a => {
-      a.onclick = () => store.setStage(a.dataset.jump);
-    });
 
     renderGovernance();
     render();
+    document.getElementById('workspaceLoading').hidden = true;
+    document.getElementById('workflowStages').hidden = false;
+    const initialHash = window.location.hash;
+    let initialStageHeading;
+    bindHashRouter(stage => {
+      const heading = focusStage(stage);
+      initialStageHeading ??= heading;
+    });
+    if (initialStageHeading) {
+      const alignAfterFonts = () => document.fonts.ready.then(() => {
+        requestAnimationFrame(() => {
+          if (window.location.hash === initialHash && document.activeElement === initialStageHeading) {
+            initialStageHeading.closest('section').scrollIntoView({ behavior: 'instant' });
+          }
+        });
+      });
+      if (document.readyState === 'complete') alignAfterFonts();
+      else window.addEventListener('load', alignAfterFonts, { once: true });
+    }
   } catch (err) {
     workspaceBody.innerHTML = `<div class="callout callout-danger" role="alert"><div>載入靜態資料失敗：${escapeHtml(err.message)}。請以 HTTP 伺服器（如 <code>python -m http.server 8000</code>）開啟 <code>/site/</code>，勿以 <code>file://</code> 直接開啟。</div></div>`;
   }

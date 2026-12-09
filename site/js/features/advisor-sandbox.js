@@ -50,7 +50,7 @@ function renderMissingBannerHtml({ activeCase, complete, reported, missingDocDel
       ${ICONS.alert}
       <div>
         <strong>缺件即時影響警報（目前僅計入 ${submitted} / ${totalDocs} 份文件）：</strong>缺「${missingNames}」。
-        右側主 KPI 與公式已切換為<strong>手上文件試算 ${fmtWan(reported.taxWan)} 萬元</strong>（${reported.rateLabel} 級距），與全件補齊基準 <strong>${fmtWan(complete.taxWan)} 萬元</strong>相差 <strong>${missingDocDelta.taxDiffWan > 0 ? '+' : ''}${fmtWan(missingDocDelta.taxDiffWan)} 萬元</strong>。
+        案例試算與公式採用<strong>手上文件試算 ${fmtWan(reported.taxWan)} 萬元</strong>（${reported.rateLabel} 級距），與全件補齊基準 <strong>${fmtWan(complete.taxWan)} 萬元</strong>相差 <strong>${missingDocDelta.taxDiffWan > 0 ? '+' : ''}${fmtWan(missingDocDelta.taxDiffWan)} 萬元</strong>。
         ${extraNotes.length > 0 ? `<div style="margin-top:6px;font-size:13px;">${extraNotes.map(n => `• ${n}`).join('<br/>')}</div>` : ''}
         <div style="margin-top:8px;"><button class="btn btn-navy btn-sm" id="fixMissingBtn">一鍵補齊缺件重算</button></div>
       </div>
@@ -87,7 +87,7 @@ function renderTaxCardInnerHtml({ activeCase, baseline, complete, display, missi
 
   return `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-      <h3 style="margin:0;font-size:21px;color:var(--navy-deep);">即時確定性算稅總覽</h3>
+      <h3 style="margin:0;font-size:21px;color:var(--navy-deep);">案例試算</h3>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
         ${isMissing ? `<span class="badge badge-danger">依手上 ${submitted}/${totalDocs} 份試算</span>` : ''}
         <span class="badge badge-gold">邊際稅率 ${display.rateLabel}</span>
@@ -287,7 +287,7 @@ function patchReservedCardInPlace(reservedCard, reserved) {
 
 export function renderAdvisorSandboxStage(
   container,
-  { activeCase, missingDocs, familyOverrides, sandboxOptions, store, drawer, aiModal }
+  { activeCase, missingDocs, familyOverrides, sandboxOptions, store, drawer }
 ) {
   const baseline = calculateEstateScenario(activeCase, {}, [], familyOverrides).complete;
   const { complete, reported, family, missingDocDelta } = calculateEstateScenario(
@@ -329,23 +329,19 @@ export function renderAdvisorSandboxStage(
     };
     syncCheck('optSpouse', family.hasSpouse && sandboxOptions.enableSpouseClaim, !family.hasSpouse);
     syncCheck('optPolicy', sandboxOptions.restructurePolicy);
+    container.querySelector('#optSpouseHelp').innerHTML = spouseHelpHtml;
+    const giftEl = container.querySelector('#optGift');
+    if (Number(giftEl.value) !== sandboxOptions.annualGiftYears) {
+      giftEl.value = String(sandboxOptions.annualGiftYears);
+    }
+    container.querySelector('#optGiftLabel').textContent =
+      `${sandboxOptions.annualGiftYears} 年（移轉 ${fmtWan(display.actualGiftWan)} 萬）`;
+    container.querySelector('#caseGiftCap').hidden = !display.giftLimitReached;
     syncCheck('optClosed', sandboxOptions.enableClosedCompany);
     syncCheck('optAlloc', reserved.allocationSource === 'advisor', reserved.missingIntentDoc);
 
-    const spouseHelp = container.querySelector('#optSpouseHelp');
-    if (spouseHelp) spouseHelp.innerHTML = spouseHelpHtml;
-
     const allocHelp = container.querySelector('#optAllocHelp');
     if (allocHelp) allocHelp.textContent = allocHelpText;
-
-    const giftEl = container.querySelector('#optGift');
-    if (giftEl && Number(giftEl.value) !== sandboxOptions.annualGiftYears) {
-      giftEl.value = String(sandboxOptions.annualGiftYears);
-    }
-    const giftLabel = container.querySelector('#optGiftLabel');
-    if (giftLabel) {
-      giftLabel.textContent = `${sandboxOptions.annualGiftYears} 年（移轉 ${fmtWan(display.actualGiftWan)} 萬）`;
-    }
 
     const dispatchEl = container.querySelector('#sandboxDispatchList');
     if (dispatchEl) dispatchEl.innerHTML = renderDispatchHtml(dispatch);
@@ -378,6 +374,7 @@ export function renderAdvisorSandboxStage(
     return;
   }
 
+  const formulaOpen = container.querySelector('#formulaDetails')?.open ?? container.dataset.caseFormulaOpen !== 'false';
   container.dataset.sandboxCase = activeCase.id;
   container.innerHTML = `
     <div id="sandboxMissingBanner">${renderMissingBannerHtml({ activeCase, complete, reported, missingDocDelta, missingDocs })}</div>
@@ -409,6 +406,7 @@ export function renderAdvisorSandboxStage(
           </div>
           <input type="range" id="optGift" min="0" max="10" step="1" value="${sandboxOptions.annualGiftYears}" />
           <div class="control-help">保守模型：優先移轉流動台股，不動用不動產與應急現金，並同步連動重算配偶差額。</div>
+          <p class="control-help" id="caseGiftCap" ${display.giftLimitReached ? '' : 'hidden'}>已達案例的可贈與資產上限，增加年數不會再增加移轉金額。</p>
           <button class="law-link" data-law="tw-egta-art22">${ICONS.book}遺贈稅法 §22</button>
         </div>
 
@@ -451,7 +449,7 @@ export function renderAdvisorSandboxStage(
 
       <div id="sandboxResultsCol">
         <div class="panel" id="sandboxTaxCard" style="margin-bottom:20px;">
-          ${renderTaxCardInnerHtml({ activeCase, baseline, complete, display, missingDocDelta, savedWan, formulaOpen: true })}
+          ${renderTaxCardInnerHtml({ activeCase, baseline, complete, display, missingDocDelta, savedWan, formulaOpen })}
         </div>
 
         <div class="panel" id="sandboxReservedCard" data-heir-sig="${escapeHtml(heirSig)}" style="margin-bottom:18px;">
@@ -465,12 +463,6 @@ export function renderAdvisorSandboxStage(
       </div>
     </div>
 
-    <div style="margin-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-      <button class="btn btn-outline" id="backAuditBtn">返回階段 2 本機 AI 法稅稽核</button>
-      <button type="button" class="btn btn-outline btn-sm" id="stageAiDeepDiveBtn">
-        ${ICONS.cpu}本階段 AI 落地深化
-      </button>
-    </div>
   `;
 
   container.querySelectorAll('[data-law]').forEach(btn => {
@@ -483,25 +475,35 @@ export function renderAdvisorSandboxStage(
   };
   bindCheck('optSpouse', 'enableSpouseClaim');
   bindCheck('optPolicy', 'restructurePolicy');
+  container.querySelector('#optGift').oninput = event =>
+    store.setSandboxOption('annualGiftYears', Number(event.target.value));
+  container.querySelector('#resetOptBtn').onclick = () => store.resetSandbox();
   bindCheck('optClosed', 'enableClosedCompany');
   bindCheck('optAlloc', 'enableAdvisorAllocation');
-
-  const giftEl = container.querySelector('#optGift');
-  if (giftEl) giftEl.oninput = () => store.setSandboxOption('annualGiftYears', Number(giftEl.value));
 
   const reservedCard = container.querySelector('#sandboxReservedCard');
   if (reservedCard) bindReservedControls(reservedCard, { activeCase, store });
 
   const applyAll = container.querySelector('#applyAllBtn');
   if (applyAll) applyAll.onclick = () => store.applyAdvisorPreset(activeCase);
-  const resetBtn = container.querySelector('#resetOptBtn');
-  if (resetBtn) resetBtn.onclick = () => store.resetSandbox();
   const fixBtn = container.querySelector('#fixMissingBtn');
   if (fixBtn) fixBtn.onclick = () => store.clearMissingDocs();
-  const backBtn = container.querySelector('#backAuditBtn');
-  if (backBtn) backBtn.onclick = () => store.setStage('audit');
-  const deepDiveBtn = container.querySelector('#stageAiDeepDiveBtn');
-  if (deepDiveBtn && aiModal) {
-    deepDiveBtn.onclick = () => aiModal.openStage('sandbox');
-  }
+}
+
+export function renderSandboxFooter(container, aiModal) {
+  container.innerHTML = `
+    <div style="margin-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <a class="btn btn-outline" href="#/audit">返回階段 2 本機 AI 法稅稽核</a>
+      <button type="button" class="btn btn-outline btn-sm" data-stage-ai>
+        ${ICONS.cpu}本階段 AI 落地深化
+      </button>
+    </div>
+    <aside class="panel" aria-label="顧問接洽" style="margin-top:24px;">
+      <p style="margin:0 0 8px;">有更多傳承規劃問題？歡迎聯絡我們。</p>
+      <details id="advisorContact">
+        <summary class="btn btn-outline btn-sm">聯絡我們</summary>
+        <p class="control-help" style="margin-bottom:0;">接洽流程示意：後續由真人顧問接洽，專業諮詢依服務內容收費。</p>
+      </details>
+    </aside>`;
+  container.querySelector('[data-stage-ai]').onclick = () => aiModal.openStage('sandbox');
 }

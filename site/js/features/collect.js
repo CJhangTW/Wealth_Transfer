@@ -17,7 +17,7 @@ export function renderCollectStage(container, { activeCase, missingDocs, store, 
         <span style="font-size:13px;color:var(--ink-muted);">點擊任一卡片「模擬未繳交」即可即時觀察階段 2 稽核與階段 3 算稅影響</span>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        <button type="button" class="btn btn-outline btn-sm" id="stageAiDeepDiveBtn">
+        <button type="button" class="btn btn-outline btn-sm" data-stage-ai>
           ${ICONS.cpu}本階段 AI 落地深化
         </button>
         ${classicDoc ? `
@@ -96,7 +96,7 @@ export function renderCollectStage(container, { activeCase, missingDocs, store, 
     </div>
 
     <div style="text-align:right;margin-top:24px;">
-      <button class="btn btn-gold" id="toAuditBtn">下一步：檢視預脫敏閘道與 AI 法稅稽核 ${ICONS.arrowRight}</button>
+      <a class="btn btn-gold" href="#/audit">往下看法稅稽核 ${ICONS.arrowRight}</a>
     </div>
   `;
 
@@ -117,15 +117,8 @@ export function renderCollectStage(container, { activeCase, missingDocs, store, 
   if (restoreBtn) {
     restoreBtn.onclick = () => store.clearMissingDocs();
   }
-  const deepDiveBtn = container.querySelector('#stageAiDeepDiveBtn');
+  const deepDiveBtn = container.querySelector('[data-stage-ai]');
   if (deepDiveBtn && aiModal) {
     deepDiveBtn.onclick = () => aiModal.openStage('collect');
-  }
-  const nextBtn = container.querySelector('#toAuditBtn');
-  if (nextBtn) {
-    nextBtn.onclick = () => {
-      store.setStage('audit');
-      document.getElementById('workflow').scrollIntoView({ behavior: 'smooth' });
-    };
   }
 }

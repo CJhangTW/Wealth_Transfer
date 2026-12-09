@@ -64,11 +64,11 @@ export function renderScenarioBar(
           </div>
         </div>
 
-        <button type="button" class="scenario-doc-pill ${missingCount > 0 ? 'missing' : ''}" id="paramDocsBtn" title="前往階段 1 調整文件繳交狀態">
+        <a class="scenario-doc-pill ${missingCount > 0 ? 'missing' : ''}" href="#/collect" title="前往階段 1 調整文件繳交狀態">
           ${missingCount > 0 ? ICONS.alert : ICONS.check}
           <span class="num">已交文件 ${submittedCount} / ${totalDocs}</span>
           ${missingHouseholdDoc ? '<span class="pill-note">缺戶籍</span>' : ''}
-        </button>
+        </a>
 
         <button type="button" class="btn ${isDirty ? 'btn-gold' : 'btn-outline'} btn-sm scenario-reset-btn" id="paramResetAllBtn" ${!isDirty ? 'disabled' : ''}>
           ${isDirty ? '還原案例預設' : '案例基準中'}
@@ -105,9 +105,6 @@ export function renderScenarioBar(
   if (assetInc) {
     assetInc.onclick = () => store.setFamilyParam('spouseMaritalWan', family.spouseMaritalWan + 100, activeCase);
   }
-
-  const docsBtn = container.querySelector('#paramDocsBtn');
-  if (docsBtn) docsBtn.onclick = () => store.setStage('collect');
 
   const resetBtn = container.querySelector('#paramResetAllBtn');
   if (resetBtn) resetBtn.onclick = () => store.resetCaseToDefault();

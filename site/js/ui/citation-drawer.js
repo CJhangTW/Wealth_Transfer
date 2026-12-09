@@ -19,7 +19,7 @@ export function resolveCitationPayload(sourceId, legalSources, contextNote = '')
   };
 }
 
-export function createCitationDrawer(overlayEl, contentEl, legalSources) {
+export function createCitationDrawer(overlayEl, contentEl, legalSources, lawDialog) {
   let lastTriggerEl = null;
 
   const close = () => {
@@ -34,7 +34,7 @@ export function createCitationDrawer(overlayEl, contentEl, legalSources) {
     lastTriggerEl = document.activeElement;
     contentEl.innerHTML = html;
     overlayEl.classList.add('open');
-    const closeBtn = contentEl.querySelector('#closeDrawerBtn');
+    const closeBtn = contentEl.querySelector('[data-close-citation], #closeDrawerBtn');
     if (closeBtn) {
       closeBtn.onclick = close;
       closeBtn.focus();
@@ -48,28 +48,43 @@ export function createCitationDrawer(overlayEl, contentEl, legalSources) {
     if (e.key === 'Escape' && overlayEl.classList.contains('open')) close();
   });
 
+  const openLaw = (sourceId, contextNote = '', modalTrigger = null) => {
+    const payload = resolveCitationPayload(sourceId, legalSources, contextNote);
+    if (!payload.found) return;
+    const markup = `
+      <div class="drawer-head">
+        <div>
+          <span class="badge badge-gold">${escapeHtml(payload.effectiveYear)}</span>
+          <h2${modalTrigger ? ' id="citationTitle"' : ''} style="margin:10px 0 4px;font-size:22px;color:var(--navy-deep);">${escapeHtml(payload.statute)} ${escapeHtml(payload.article)}</h2>
+          <div style="font-size:14px;color:var(--ink-muted);">${escapeHtml(payload.title)}</div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" data-close-citation aria-label="關閉法源">${ICONS.x}關閉</button>
+      </div>
+      <p style="font-size:15.5px;line-height:1.85;margin-top:0;">${escapeHtml(payload.summary)}</p>
+      ${payload.contextNote ? `<div class="callout callout-navy" style="margin-top:14px;">${ICONS.shield}<div>${escapeHtml(payload.contextNote)}</div></div>` : ''}
+      <div style="margin-top:24px;padding-top:18px;border-top:1px solid var(--border);">
+        <a class="btn btn-navy" href="${escapeHtml(payload.officialUrl)}" target="_blank" rel="noopener noreferrer">
+          前往全國法規資料庫查閱原文 ${ICONS.ext}
+        </a>
+      </div>
+    `;
+    if (!modalTrigger) {
+      openHtml(markup);
+      return;
+    }
+    lawDialog.innerHTML = markup;
+    const closeBtn = lawDialog.querySelector('[data-close-citation]');
+    closeBtn.onclick = () => lawDialog.close();
+    lawDialog.addEventListener('close', () => modalTrigger.focus({ preventScroll: true }), { once: true });
+    lawDialog.showModal();
+    closeBtn.focus();
+  };
+
   return {
     close,
-    openLaw(sourceId, contextNote = '') {
-      const payload = resolveCitationPayload(sourceId, legalSources, contextNote);
-      if (!payload.found) return;
-      openHtml(`
-        <div class="drawer-head">
-          <div>
-            <span class="badge badge-gold">${escapeHtml(payload.effectiveYear)}</span>
-            <h2 style="margin:10px 0 4px;font-size:22px;color:var(--navy-deep);">${escapeHtml(payload.statute)} ${escapeHtml(payload.article)}</h2>
-            <div style="font-size:14px;color:var(--ink-muted);">${escapeHtml(payload.title)}</div>
-          </div>
-          <button class="btn btn-outline btn-sm" id="closeDrawerBtn" aria-label="關閉法條側欄">${ICONS.x}關閉</button>
-        </div>
-        <p style="font-size:15.5px;line-height:1.85;margin-top:0;">${escapeHtml(payload.summary)}</p>
-        ${payload.contextNote ? `<div class="callout callout-navy" style="margin-top:14px;">${ICONS.shield}<div>${escapeHtml(payload.contextNote)}</div></div>` : ''}
-        <div style="margin-top:24px;padding-top:18px;border-top:1px solid var(--border);">
-          <a class="btn btn-navy" href="${escapeHtml(payload.officialUrl)}" target="_blank" rel="noopener noreferrer">
-            前往全國法規資料庫查閱原文 ${ICONS.ext}
-          </a>
-        </div>
-      `);
+    openLaw,
+    openLawModal(sourceId, trigger) {
+      openLaw(sourceId, '', trigger);
     },
     openDocument(doc) {
       if (!doc) return;

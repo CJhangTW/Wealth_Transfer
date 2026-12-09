@@ -6,13 +6,13 @@ export function parseStageHash(hash) {
   return 'collect';
 }
 
-export function bindHashRouter(store) {
+export function bindHashRouter(onNavigate, win = window) {
   const syncFromHash = () => {
-    const raw = window.location.hash;
+    const raw = win.location.hash;
     if (raw.startsWith('#/')) {
-      store.setStage(parseStageHash(raw));
+      onNavigate(parseStageHash(raw));
     }
   };
-  window.addEventListener('hashchange', syncFromHash);
+  win.addEventListener('hashchange', syncFromHash);
   syncFromHash();
 }

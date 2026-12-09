@@ -6,9 +6,11 @@ import { findDocumentByRole } from '../domain/tax-engine.js';
 const DEFAULT_GATEWAY_SAMPLE =
   '戶長林大明，身分證 A123456789，手機 0912-345-678，台銀帳戶 004-1234-5678-901。去年 64 歲一次躉繳壽險 700 萬，前年匯給長子頭期款 300 萬，名下另有房貸 500 萬。';
 
+const renderedAudit = new WeakMap();
+
 export function renderAgentAuditStage(
   container,
-  { activeCase, missingDocs, familyOverrides, sandboxOptions, agentStep, legalSources, store, drawer, aiModal }
+  { activeCase, missingDocs, familyOverrides, sandboxOptions, legalSources, store, drawer, aiModal }
 ) {
   const sourceMap = (legalSources && legalSources.sources) || {};
   const auditLive = evaluateDynamicAuditFlags(activeCase, {
@@ -22,10 +24,10 @@ export function renderAgentAuditStage(
   const missIntent = Boolean(intentDoc && missingDocs.includes(intentDoc.id));
 
   const steps = [
-    { t: '1. 本機預脫敏與 PII 閘道', s: '先程式遮罩敏感個資，再送 AI 整理' },
-    { t: '2. 市價與稅法估價對照', s: '區分實價、公告現值與公司淨值' },
-    { t: '3. 即時法稅紅旗與盲區', s: '隨參數與缺件同步・直連官方條文' },
-    { t: '4. 資深顧問人工覆核點', s: '界定 AI 與執業專家判斷界線' }
+    { title: '2.1 個資預脫敏', summary: '先遮罩敏感個資，再交由 AI 整理。', action: '展開遮罩紀錄' },
+    { title: '2.2 市價與稅法估價', summary: '同一筆資產分別列出市價與計稅值。', action: '展開估價表' },
+    { title: '2.3 法稅紅旗與缺件盲區', summary: '顯示需要補件或交由顧問確認的項目。', action: '展開紅旗明細' },
+    { title: '2.4 資深顧問人工覆核', summary: '列出 AI 初判與顧問需要確認的事項。', action: '展開覆核紀錄' }
   ];
 
   const renderLawChips = ids =>
@@ -33,13 +35,11 @@ export function renderAgentAuditStage(
       .map(sid => {
         const src = sourceMap[sid];
         if (!src) return '';
-        return `<button class="law-link" data-law="${sid}">${ICONS.book}${escapeHtml(src.statute)} ${escapeHtml(src.article)}</button>`;
+        return `<button type="button" class="law-link" data-law="${escapeHtml(sid)}">${ICONS.book}${escapeHtml(src.statute)} ${escapeHtml(src.article)}</button>`;
       })
       .join('');
 
-  let body = '';
-  if (agentStep === 0) {
-    body = `
+  const renderPiiPanel = () => `
       <h3 style="margin-top:0;font-size:20px;color:var(--navy-deep);">兩段式資安防線：本機確定性預脫敏 → AI 語意整理</h3>
       <div class="callout callout-navy" style="margin-bottom:16px;">
         ${ICONS.shield}
@@ -70,8 +70,7 @@ export function renderAgentAuditStage(
         <div id="piiTestOutput" style="margin-top:12px;"></div>
       </div>
     `;
-  } else if (agentStep === 1) {
-    body = `
+  const valuation = `
       <h3 style="margin-top:0;font-size:20px;color:var(--navy-deep);">資產市價 vs. 115 年遺產稅計稅基準</h3>
       <p style="color:var(--ink-muted);margin-top:0;">台灣不動產係以土地公告現值＋房屋評定價格計稅，未上市股份以公司淨值估定。</p>
       ${renderLawChips(['tw-egta-art10'])}
@@ -109,45 +108,44 @@ export function renderAgentAuditStage(
         </tbody>
       </table></div>
     `;
-  } else if (agentStep === 2) {
-    const levelStyle = level => {
-      if (level === 'blindspot') {
-        return {
-          border: '1px dashed #D97706',
-          left: '4px solid #B91C1C',
-          bg: '#FFFBF2',
-          badgeClass: 'badge-danger',
-          badgeText: '缺件盲區・未揭露風險'
-        };
-      }
-      if (level === 'danger') {
-        return {
-          border: '1px solid var(--border)',
-          left: '4px solid var(--danger)',
-          bg: 'var(--bg-white)',
-          badgeClass: 'badge-danger',
-          badgeText: '高風險紅旗'
-        };
-      }
-      if (level === 'warn') {
-        return {
-          border: '1px solid var(--border)',
-          left: '4px solid var(--gold)',
-          bg: 'var(--bg-white)',
-          badgeClass: 'badge-gold',
-          badgeText: '法規留意'
-        };
-      }
+  const levelStyle = level => {
+    if (level === 'blindspot') {
+      return {
+        border: '1px dashed #D97706',
+        left: '4px solid #B91C1C',
+        bg: '#FFFBF2',
+        badgeClass: 'badge-danger',
+        badgeText: '缺件盲區・未揭露風險'
+      };
+    }
+    if (level === 'danger') {
       return {
         border: '1px solid var(--border)',
-        left: '4px solid var(--ok)',
-        bg: '#F8FDF9',
-        badgeClass: 'badge-ok',
-        badgeText: '已達合規／風險緩解'
+        left: '4px solid var(--danger)',
+        bg: 'var(--bg-white)',
+        badgeClass: 'badge-danger',
+        badgeText: '高風險紅旗'
       };
+    }
+    if (level === 'warn') {
+      return {
+        border: '1px solid var(--border)',
+        left: '4px solid var(--gold)',
+        bg: 'var(--bg-white)',
+        badgeClass: 'badge-gold',
+        badgeText: '法規留意'
+      };
+    }
+    return {
+      border: '1px solid var(--border)',
+      left: '4px solid var(--ok)',
+      bg: '#F8FDF9',
+      badgeClass: 'badge-ok',
+      badgeText: '已達合規／風險緩解'
     };
+  };
 
-    body = `
+  const risks = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
         <h3 style="margin:0;font-size:20px;color:var(--navy-deep);">即時法稅紅旗與缺件盲區清單（直連全國法規資料庫）</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -177,8 +175,7 @@ export function renderAgentAuditStage(
         })
         .join('')}
     `;
-  } else {
-    body = `
+  const renderReviewPanel = () => `
       <h3 style="margin-top:0;font-size:20px;color:var(--navy-deep);">本地 AI 初判 vs. 內部資深顧問人工覆核（Human-in-the-Loop）</h3>
       ${activeCase.advisorHitl
         .map(
@@ -193,32 +190,59 @@ export function renderAgentAuditStage(
         )
         .join('')}
     `;
+
+  const missingName = activeCase.documents.find(doc => missingDocs.includes(doc.id))?.name;
+  const { danger, warn, blindspot } = auditLive.counts;
+  const summary = [
+    missingDocs.length ? `<span class="badge badge-danger">缺件 ${missingDocs.length} 份${missingName ? `｜${escapeHtml(missingName)}待補` : ''}</span>` : '',
+    danger ? `<span class="badge badge-danger">高風險紅旗 ${danger} 項</span>` : '',
+    blindspot ? `<span class="badge badge-gold">缺件盲區 ${blindspot} 項</span>` : '',
+    warn ? `<span class="badge badge-gold">法規留意 ${warn} 項</span>` : ''
+  ].join('') || '<span class="audit-synopsis">目前無缺件或待處理風險提示</span>';
+  const impact = missingDocs.length ? `<div class="callout callout-danger">${ICONS.alert}<div>缺件情境預估遺產稅 ${fmtWan(auditLive.display.taxWan)} 萬，與全件基準相差 ${auditLive.missingDocDelta.taxDiffWan > 0 ? '+' : ''}${fmtWan(auditLive.missingDocDelta.taxDiffWan)} 萬。</div></div>` : '';
+  const previous = renderedAudit.get(container);
+  const sameCase = previous?.caseId === activeCase.id;
+  const panels = { valuation, risks, summary, impact };
+  const model = { caseId: activeCase.id, ...panels };
+  renderedAudit.set(container, model);
+
+  if (sameCase) {
+    Object.entries(panels).forEach(([name, markup]) => {
+      if (previous[name] !== markup) container.querySelector(`[data-audit-${name}]`).innerHTML = markup;
+    });
+    return;
   }
 
+  const bodies = [
+    renderPiiPanel(),
+    `<div data-audit-valuation>${valuation}</div>`,
+    `<div data-audit-impact>${impact}</div><div data-audit-risks>${risks}</div>`,
+    renderReviewPanel()
+  ];
   container.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-      <span style="font-size:13.5px;color:var(--ink-muted);">點選下方四步驟檢視「預脫敏 → 估價 → 即時紅旗盲區 → 顧問覆核」完整證據鏈</span>
-      <button type="button" class="btn btn-outline btn-sm" id="stageAiDeepDiveBtn">
-        ${ICONS.cpu}本階段 AI 落地深化
-      </button>
+    <div class="audit-intro">
+      <p>先看四步摘要，需要時可展開明細。</p>
+      <button type="button" class="btn btn-outline btn-sm" data-stage-ai>${ICONS.cpu}本階段 AI 落地深化</button>
     </div>
-    ${missingDocs.length > 0 ? `<div class="callout callout-danger" role="alert">${ICONS.alert}<div>偵測到階段 1 模擬缺件（${missingDocs.length} 份），估價表、即時紅旗盲區與階段 3 主 KPI 已同步反映最新偏差（預估遺產稅 ${fmtWan(auditLive.display.taxWan)} 萬，與全件基準相差 ${auditLive.missingDocDelta.taxDiffWan > 0 ? '+' : ''}${fmtWan(auditLive.missingDocDelta.taxDiffWan)} 萬）。</div></div>` : ''}
-    <div class="agent-tabs" role="tablist" aria-label="本機 AI 處理階段">
-      ${steps
-        .map(
-          (s, i) =>
-            `<button class="agent-tab ${i === agentStep ? 'active' : ''}" data-agent-step="${i}" role="tab" aria-selected="${i === agentStep}"><strong>${s.t}</strong><span>${s.s}</span></button>`
-        )
-        .join('')}
-    </div>
-    <div class="panel">${body}</div>
-    <div style="display:flex;justify-content:space-between;margin-top:24px;flex-wrap:wrap;gap:10px;">
-      <button class="btn btn-outline" id="backCollectBtn">返回階段 1 文件盤點</button>
-      <button class="btn btn-gold" id="toSandboxBtn">下一步：進入資深顧問互動沙盤 ${ICONS.arrowRight}</button>
+    ${steps.map((step, index) => `
+      <details class="audit-step">
+        <summary>
+          <span>
+            <strong>${step.title}</strong>
+            <span class="audit-synopsis">${step.summary}</span>
+            ${index === 2 ? `<span class="audit-signal" data-audit-summary aria-live="polite">${summary}</span>` : ''}
+          </span>
+          <span class="audit-step-action"><span>${step.action} ＋</span><span>收合 −</span></span>
+        </summary>
+        <div class="audit-step-body">${bodies[index]}</div>
+      </details>
+    `).join('')}
+    <div class="workflow-stage-actions">
+      <a class="btn btn-outline" href="#/collect">返回階段 1 文件盤點</a>
+      <a class="btn btn-gold" href="#/sandbox">往下看顧問沙盤 ${ICONS.arrowRight}</a>
     </div>
   `;
 
-  // Wire live PII Gateway tester on Tab 0
   const inputEl = container.querySelector('#piiTestInput');
   const outputEl = container.querySelector('#piiTestOutput');
   const updatePiiPreview = () => {
@@ -239,9 +263,6 @@ export function renderAgentAuditStage(
         </div>
       ` : ''}
     `;
-    outputEl.querySelectorAll('[data-law]').forEach(btn => {
-      btn.onclick = () => drawer.openLaw(btn.dataset.law);
-    });
   };
   if (inputEl) {
     inputEl.oninput = updatePiiPreview;
@@ -255,26 +276,18 @@ export function renderAgentAuditStage(
     };
   }
 
-  container.querySelectorAll('[data-restore-doc]').forEach(btn => {
-    btn.onclick = () => store.toggleMissingDoc(btn.dataset.restoreDoc);
-  });
-  container.querySelectorAll('[data-agent-step]').forEach(btn => {
-    btn.onclick = () => store.setAgentStep(Number(btn.dataset.agentStep));
-  });
-  container.querySelectorAll('[data-law]').forEach(btn => {
-    btn.onclick = () => drawer.openLaw(btn.dataset.law);
-  });
-  const backBtn = container.querySelector('#backCollectBtn');
-  if (backBtn) backBtn.onclick = () => store.setStage('collect');
-  const deepDiveBtn = container.querySelector('#stageAiDeepDiveBtn');
-  if (deepDiveBtn && aiModal) {
-    deepDiveBtn.onclick = () => aiModal.openStage('audit');
-  }
-  const nextBtn = container.querySelector('#toSandboxBtn');
-  if (nextBtn) {
-    nextBtn.onclick = () => {
-      store.setStage('sandbox');
-      document.getElementById('workflow').scrollIntoView({ behavior: 'smooth' });
-    };
-  }
+  container.onclick = event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.restoreDoc) {
+      const summaryEl = button.closest('details').querySelector('summary');
+      store.toggleMissingDoc(button.dataset.restoreDoc);
+      summaryEl.focus({ preventScroll: true });
+    } else if (button.dataset.law) {
+      if (button.closest('[data-audit-risks]')) drawer.openLawModal(button.dataset.law, button);
+      else drawer.openLaw(button.dataset.law);
+    } else if (button.hasAttribute('data-stage-ai')) {
+      aiModal.openStage('audit');
+    }
+  };
 }

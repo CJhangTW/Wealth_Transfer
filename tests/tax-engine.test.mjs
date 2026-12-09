@@ -3,14 +3,80 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { calcTaiwanEstateTax } from '../site/js/domain/tax-rules-2026.js';
-import { calculateEstateScenario } from '../site/js/domain/tax-engine.js';
+import { calculateEstateScenario, calculateEstateTaxFromGross } from '../site/js/domain/tax-engine.js';
 import { evaluateReservedShares, rebalanceCustomShares } from '../site/js/domain/reserved-share.js';
 import { evaluateDynamicAuditFlags } from '../site/js/domain/dynamic-audit.js';
 import { buildDispatchChecklist } from '../site/js/domain/dispatch-plan.js';
+import * as personalEstate from '../site/js/domain/personal-estate.js';
 
 const ROOT = process.cwd();
 const CASE_A = JSON.parse(fs.readFileSync(path.join(ROOT, 'site', 'data', 'case-a-taipei-retiree.json'), 'utf8'));
 const CASE_B = JSON.parse(fs.readFileSync(path.join(ROOT, 'site', 'data', 'case-b-sme-owner.json'), 'utf8'));
+
+const PERSONAL_BASE = { grossWan: 8000, cashWan: 200, hasSpouse: true, adultChildren: 2 };
+
+test('帶入案例 A／B 後，個人基準與完整案例一致，保留策略所需的金額', () => {
+  for (const caseData of [CASE_A, CASE_B]) {
+    const baseline = calculateEstateScenario(caseData);
+    const values = personalEstate.getPersonalEstateSeed(caseData, baseline);
+    const personal = personalEstate.calculatePersonalEstateScenario(values);
+    assert.deepEqual(
+      [personal.taxableGrossWan, personal.availableCashWan, personal.taxWan, personal.cashGapWan],
+      [baseline.complete.taxableGrossWan, baseline.complete.availableCashWan,
+        baseline.complete.taxWan, baseline.complete.liquidityGapWan]
+    );
+  }
+  const a = personalEstate.getPersonalEstateSeed(CASE_A, calculateEstateScenario(CASE_A));
+  const b = personalEstate.getPersonalEstateSeed(CASE_B, calculateEstateScenario(CASE_B));
+  assert.deepEqual([a.giftableWan, a.decedentMaritalNetWan, a.spouseMaritalNetWan,
+    a.removedInsuranceWan, a.newInsuranceCashWan], [1300, 3900, 600, 700, 700]);
+  assert.equal(b.debtWan, 500);
+  assert.equal(b.removedInsuranceWan, null);
+});
+
+test('分年贈與達到資產上限後，增加年數不再改變稅額並回報上限', () => {
+  const input = { ...PERSONAL_BASE, giftableWan: 300 };
+  const first = personalEstate.calculatePersonalEstateScenario(input, { giftYears: 1 });
+  const second = personalEstate.calculatePersonalEstateScenario(input, { giftYears: 2 });
+  const fourth = personalEstate.calculatePersonalEstateScenario(input, { giftYears: 4 });
+  assert.deepEqual([first.giftWan, first.giftLimitReached], [244, false]);
+  assert.deepEqual([second.giftWan, second.giftLimitReached, second.taxWan], [300, true, 556.4]);
+  assert.equal(fourth.taxWan, second.taxWan);
+});
+
+test('個人試算使用本人的家庭條件與現金，空值和零分開處理', () => {
+  const calculate = personalEstate.calculatePersonalEstateScenario;
+  const partial = calculate({ ...PERSONAL_BASE, cashWan: null, hasSpouse: false, adultChildren: 0 });
+  assert.equal(partial.taxWan, 698.3);
+  assert.equal(partial.cashGapWan, null);
+  assert.equal(calculate({ ...PERSONAL_BASE, cashWan: 0 }).cashGapWan, 598.55);
+  assert.equal(calculate({ ...PERSONAL_BASE, adultChildren: null }).taxWan, null);
+});
+
+test('個人試算只套用資料已填齊的策略，重新確認前先保留其他策略結果', () => {
+  const input = { ...PERSONAL_BASE, giftableWan: 300, removedInsuranceWan: 200, newInsuranceCashWan: 100,
+    decedentMaritalNetWan: 2600, spouseMaritalNetWan: 600 };
+  const options = { giftYears: 2, policy: true, spouseClaim: true, spouseNeedsReview: true };
+  const calculate = personalEstate.calculatePersonalEstateScenario;
+  const pending = calculate(input, options);
+  assert.deepEqual(pending.pending.spouse, ['重新確認婚後財產淨額']);
+  assert.deepEqual([pending.giftWan, pending.insuranceWan, pending.availableCashWan, pending.taxWan, pending.cashGapWan],
+    [300, 200, 300, 536.4, 236.4]);
+  const confirmed = calculate(input, { ...options, spouseNeedsReview: false });
+  assert.deepEqual([confirmed.spouseClaimWan, confirmed.taxWan, confirmed.cashGapWan], [1000, 436.4, 136.4]);
+  const incomplete = calculate({ ...input, newInsuranceCashWan: null }, { ...options, spouseClaim: false });
+  assert.deepEqual(incomplete.pending.policy, ['預計新增的可用現金']);
+  assert.deepEqual([incomplete.giftWan, incomplete.insuranceWan, incomplete.availableCashWan], [300, 0, 200]);
+});
+
+test('個人遺產總額不足時不套用超額的保單減項與現金增額', () => {
+  const result = personalEstate.calculatePersonalEstateScenario(
+    { ...PERSONAL_BASE, grossWan: 400, giftableWan: 200, removedInsuranceWan: 300, newInsuranceCashWan: 100 },
+    { giftYears: 1, policy: true }
+  );
+  assert.deepEqual([result.giftWan, result.insuranceWan, result.availableCashWan], [200, 0, 200]);
+  assert.match(result.pending.policy.join(''), /超過/);
+});
 
 test('2026 Taiwan estate tax progressive brackets (10% / 15% / 20%)', () => {
   assert.equal(calcTaiwanEstateTax(0).taxWan, 0);
@@ -31,6 +97,33 @@ test('Case A baseline: 4200 taxable gross, 206.4 tax, 6.4 cash liquidity gap', (
   assert.equal(complete.taxWan, 206.4);
   assert.equal(complete.availableCashWan, 200);
   assert.equal(complete.liquidityGapWan, 6.4);
+});
+
+test('自訂案例 A 計稅總額在兩個級距交界前後正確套用累進稅率', () => {
+  const { complete } = calculateEstateScenario(CASE_A);
+  const boundaries = [
+    [7756, 5620, '10%', 562],
+    [7757, 5621, '10%', 562.1],
+    [7758, 5622, '15%', 562.25],
+    [13377, 11241, '15%', 1405.1],
+    [13378, 11242, '15%', 1405.25],
+    [13379, 11243, '20%', 1405.45]
+  ];
+
+  for (const [gross, net, rate, tax] of boundaries) {
+    const result = calculateEstateTaxFromGross(gross, complete.totalDeductionsWan);
+    assert.deepEqual(
+      [result.netTaxableWan, result.rateLabel, result.taxWan],
+      [net, rate, tax],
+      `計稅總額 ${gross} 萬`
+    );
+  }
+});
+
+test('自訂總額低於扣除額時淨額與預估遺產稅為零', () => {
+  const result = calculateEstateTaxFromGross(2000, 2136);
+  assert.equal(result.netTaxableWan, 0);
+  assert.equal(result.taxWan, 0);
 });
 
 test('Case A with spouse claim (§1030-1) drops tax to 41.4 萬', () => {
