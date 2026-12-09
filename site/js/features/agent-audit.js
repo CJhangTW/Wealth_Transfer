@@ -237,10 +237,6 @@ export function renderAgentAuditStage(
         <div class="audit-step-body">${bodies[index]}</div>
       </details>
     `).join('')}
-    <div class="workflow-stage-actions">
-      <a class="btn btn-outline" href="#/collect">返回階段 1 文件盤點</a>
-      <a class="btn btn-gold" href="#/sandbox">往下看顧問沙盤 ${ICONS.arrowRight}</a>
-    </div>
   `;
 
   const inputEl = container.querySelector('#piiTestInput');

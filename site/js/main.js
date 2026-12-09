@@ -178,4 +178,7 @@ async function bootstrap() {
   }
 }
 
+const contactDialog = document.getElementById('advisorContactDialog');
+document.getElementById('advisorContactButton').onclick = () => contactDialog.showModal();
+
 bootstrap();

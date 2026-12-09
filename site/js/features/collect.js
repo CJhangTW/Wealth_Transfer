@@ -95,9 +95,6 @@ export function renderCollectStage(container, { activeCase, missingDocs, store, 
         .join('')}
     </div>
 
-    <div style="text-align:right;margin-top:24px;">
-      <a class="btn btn-gold" href="#/audit">往下看法稅稽核 ${ICONS.arrowRight}</a>
-    </div>
   `;
 
   container.querySelectorAll('[data-preview]').forEach(btn => {

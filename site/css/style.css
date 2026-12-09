@@ -897,7 +897,8 @@ footer.site-footer { background: var(--navy-deep); color: #CBD5E1; padding: 56px
 .overlay.open { display: flex; }
 .drawer { width: min(560px, 100%); height: 100%; background: var(--bg-white); padding: 28px; overflow-y: auto; box-shadow: -12px 0 36px rgba(21, 42, 71, 0.2); }
 .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
-.citation-dialog {
+.citation-dialog,
+.advisor-contact-dialog {
   width: min(580px, calc(100% - 32px));
   max-height: calc(100% - 32px);
   overflow-y: auto;
@@ -908,8 +909,41 @@ footer.site-footer { background: var(--navy-deep); color: #CBD5E1; padding: 56px
   padding: clamp(14px, 4vw, 24px);
   box-shadow: var(--shadow-hover);
 }
-.citation-dialog::backdrop { background: rgba(21, 42, 71, 0.55); }
+.citation-dialog::backdrop,
+.advisor-contact-dialog::backdrop { background: rgba(21, 42, 71, 0.55); }
 .citation-dialog .drawer-head button { flex-shrink: 0; }
+
+.sandbox-footer-actions { display: flex; justify-content: flex-end; margin-top: 24px; }
+.advisor-contact-band { padding-block: clamp(28px, 5vw, 56px); }
+.advisor-contact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  padding: clamp(24px, 4vw, 40px);
+  background: var(--gold-soft);
+  border: 1px solid #e9dec1;
+  border-radius: 8px;
+}
+.advisor-contact h2 { margin: 0; color: var(--navy-deep); font-size: clamp(23px, 3vw, 32px); }
+.advisor-contact h2::before {
+  content: "";
+  display: block;
+  width: 28px;
+  height: 2px;
+  margin-bottom: 10px;
+  background: var(--gold);
+}
+.advisor-contact p { margin: 6px 0 0; color: var(--ink-muted); }
+.advisor-contact .btn { min-height: 44px; }
+.advisor-contact-dialog {
+  padding: clamp(20px, 4vw, 32px);
+  border-top: 3px solid var(--gold);
+}
+.advisor-contact-dialog h2 { margin: 0; color: var(--navy-deep); font-size: clamp(23px, 4vw, 30px); }
+.advisor-contact-dialog p { margin: 12px 0 0; }
+.advisor-contact-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .mock-paper { background: var(--bg-mist); border: 1px solid var(--border); border-left: 3px solid var(--navy); border-radius: 4px; padding: 18px; font-size: 14px; white-space: pre-wrap; line-height: 1.85; }
 details summary { cursor: pointer; font-weight: 700; color: var(--navy); font-size: 14px; }
 

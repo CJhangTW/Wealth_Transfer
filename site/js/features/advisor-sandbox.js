@@ -492,18 +492,10 @@ export function renderAdvisorSandboxStage(
 
 export function renderSandboxFooter(container, aiModal) {
   container.innerHTML = `
-    <div style="margin-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-      <a class="btn btn-outline" href="#/audit">返回階段 2 本機 AI 法稅稽核</a>
+    <div class="sandbox-footer-actions">
       <button type="button" class="btn btn-outline btn-sm" data-stage-ai>
         ${ICONS.cpu}本階段 AI 落地深化
       </button>
-    </div>
-    <aside class="panel" aria-label="顧問接洽" style="margin-top:24px;">
-      <p style="margin:0 0 8px;">有更多傳承規劃問題？歡迎聯絡我們。</p>
-      <details id="advisorContact">
-        <summary class="btn btn-outline btn-sm">聯絡我們</summary>
-        <p class="control-help" style="margin-bottom:0;">接洽流程示意：後續由真人顧問接洽，專業諮詢依服務內容收費。</p>
-      </details>
-    </aside>`;
+    </div>`;
   container.querySelector('[data-stage-ai]').onclick = () => aiModal.openStage('sandbox');
 }
