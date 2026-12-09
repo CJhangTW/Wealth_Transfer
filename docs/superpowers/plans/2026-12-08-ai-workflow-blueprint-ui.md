@@ -1,5 +1,7 @@
 # AI 流程差異與企業落地藍圖介面 Implementation Plan
 
+> **歷史紀錄**。保留 AI 流程說明與企業落地藍圖的原始實作安排及勾選狀態。結案時的文件狀態及驗算結果見[文件索引](../../README.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 在不破壞既有關鍵互動與律所極簡閱讀節奏的前提下，於三階段工作區新增「本階段 AI 落地深化」懸浮視窗，並將頁尾 `#roles` 升級為 3 分頁整合面板（傳統 vs. AI 流程差異、Demo → 企業落地藍圖、AI 與專家分工邊界）。

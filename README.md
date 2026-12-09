@@ -66,9 +66,10 @@ flowchart LR
 │   └── case-b-sme-owner/01..04/          # 案例 B 四階段留存證據與模擬去識別化文件
 ├── design-system/wealth-transfer-advisory/ # Legal Services (Trust & Authority + Minimalism) 設計系統
 ├── docs/                                 # 市場研究、PRD、前端規範、資料契約、驗證邊界與展示腳本
+├── samples/                              # 本機個案工作台、文件接收與顧問交接展示頁
 ├── site/                                 # Cloudflare Pages 純靜態發布目錄（Build output directory）
 │   ├── index.html                        # 正式展示網站（含三階段互動與 PII 閘道現場實測盒）
-│   ├── verify.html                       # 獨立靜態瀏覽器即時驗算測試頁（9 項核心驗算）
+│   ├── verify.html                       # 獨立靜態瀏覽器即時驗算頁
 │   ├── 404.html / favicon.svg / _headers # 錯誤引導頁、品牌圖示與 Cloudflare 嚴格安全標頭
 │   ├── css/style.css
 │   ├── data/                             # 由 validate-and-publish.mjs 自動產生，請勿手改
@@ -77,7 +78,7 @@ flowchart LR
 │       ├── domain/                       # pii-gateway、tax-rules-2026、tax-engine、reserved-share、dispatch-plan
 │       ├── ui/                           # icons（0 emoji + escapeHtml）、citation-drawer
 │       └── features/                     # market-band、collect、agent-audit、advisor-sandbox
-└── tests/                                # Node 22 原生 test runner 自動化測試套件（29 tests）
+└── tests/                                # Node 22 原生 test runner 自動化測試套件
 ```
 
 ---
@@ -97,7 +98,7 @@ node agents/scripts/redact-raw.mjs <input.txt> <output-redacted.txt>
 # 2. 執行個案契約檢核、PII 掃描、.gov.tw 網址檢查並同步發布至 site/data/
 node agents/scripts/validate-and-publish.mjs
 
-# 3. 執行全套自動化驗算與安全測試（目前 29 / 29 PASS）
+# 3. 執行全套自動化驗算與安全測試
 node --test tests/*.test.mjs
 
 # 4. 啟動本機靜態伺服器（ES Modules 需透過 HTTP 開啟，請勿使用 file://）
@@ -107,6 +108,7 @@ python -m http.server 8000
 啟動後於瀏覽器開啟：
 - **正式互動網站**：`http://localhost:8000/site/index.html`
 - **獨立瀏覽器即時驗算頁**：`http://localhost:8000/site/verify.html`
+- **案例 A 本機個案工作台**：`http://localhost:8000/samples/workbench/index.html`。可演練缺件、脫敏資料匯出、離線稽核匯入、補件重算與顧問覆核。 [操作指引](docs/03-資料契約與Agent工作流.md)
 
 ---
 
@@ -115,16 +117,9 @@ python -m http.server 8000
 每次 push 或 Pull Request 至 `main`／`develop`，[`.github/workflows/ci.yml`](.github/workflows/ci.yml) 自動執行三道檢查：
 1. `node agents/scripts/validate-and-publish.mjs` — 確保無 PII 外洩、無斷鏈 `sourceDocId`／`sourceId`、所有法源指向官方 `.gov.tw`。
 2. `git diff --exit-code site/data/` — 確保 `site/data/` 與 `cases/` 及 `legal-sources.json` 保持嚴格同步。
-3. `node --test tests/*.test.mjs` — 執行全部 **29 項自動化測試**：
+3. `node --test tests/*.test.mjs` — 執行全套自動化測試。
 
-| 測試檔案 | 涵蓋驗證重點 | 測試數 |
-| :--- | :--- | :---: |
-| `tests/legal-sources.test.mjs` | 13 條官方原始法源結構與 `.gov.tw` 網域、主計總處 D1–D9 單調性與警戒線 | 2 |
-| `tests/pii-gateway.test.mjs` | 身分證／手機／連續與連字號帳號預脫敏、`redact-raw.mjs` CLI 實檔處理與法源預檢 | 3 |
-| `tests/validator.test.mjs` | 阻擋未遮罩 PII、非官方 HTTPS 網址、空紅旗法源、未知 `sourceDocId` | 7 |
-| `tests/cases-publish.test.mjs` | 雙案例四階段結構建置與發布完整性 | 1 |
-| `tests/tax-engine.test.mjs` | 115 年 10%/15%/20% 累進公式、§1030-1、10 年贈與上限不透支、缺件跳級偏差、特留分與派工 | 10 |
-| `tests/store-router.test.mjs` | 未知 Hash 路由容錯、`localStorage` 遭拒降級、沙盤原地更新不失焦、`escapeHtml` | 6 |
+各版本的測試項目數、實測結果與待驗證事項集中記錄於 [docs/04 法稅規則驗證與風險邊界](docs/04-法稅規則驗證與風險邊界.md)。
 
 ---
 
@@ -147,7 +142,8 @@ python -m http.server 8000
 ## Documentation Index
 
 - [docs/README.md](docs/README.md) — 專案全套文件索引（`docs/00`～`docs/06` 與系統規格書／實作計畫）
-- [docs/06-系統邊界說明與關鍵截圖.md](docs/06-系統邊界說明與關鍵截圖.md) — 一頁式系統資料風險、錯誤情境與法務邊界說明
+- [系統邊界說明與關鍵截圖.md](系統邊界說明與關鍵截圖.md) — 一頁交件摘要與四張關鍵截圖
+- [docs/06-系統邊界說明與關鍵截圖.md](docs/06-系統邊界說明與關鍵截圖.md) — 資料風險、法務邊界與案例 A 本機工作台驗證紀錄
 - [AGENTS.md](AGENTS.md) — 供 AI Coding Agent 遵循之架構地圖、硬性護欄與完成驗證門檻
 - [CONTRIBUTING.md](CONTRIBUTING.md) — 雙開發者與非工程成員協作操作指南
 

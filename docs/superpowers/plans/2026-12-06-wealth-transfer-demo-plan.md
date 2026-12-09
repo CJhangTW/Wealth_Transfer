@@ -1,5 +1,7 @@
 # 台灣資產傳承顧問工作流網站 Implementation Plan（V1.1 在地化定案版）
 
+> **歷史紀錄**。保留專案初期的實作安排及原始勾選狀態。結案時的文件狀態及驗算結果見[文件索引](../../README.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build a modular, frontend-only interactive Taiwan wealth transfer advisory workflow demo (`site/index.html`) styled with the approved Legal Services (`Trust & Authority + Minimalism`, calibrated to `uupm.cc/demo/legal-services`) visual system, showcasing two 100% Taiwan-localized cases (Case A: Taipei 68M retiree family; Case B: Taiwan SME owner 98M family), backed by a Codex/Claude Code local AI Agent evidence pipeline (`agents/`, `cases/`) and a TDD-verified deterministic 2026 Taiwan estate tax & reserved-share engine (`site/js/domain/`, `tests/`).
